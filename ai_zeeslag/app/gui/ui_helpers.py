@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from collections.abc import Callable
-from typing import Any, Literal
 
 import pygame
 pygame.font.init()
@@ -154,11 +153,14 @@ class Button_Event_Handler:
 
         return decorator
 
+    def remove_button(self, button: Button) -> None:
+        if button in self._buttons:
+            self._buttons.remove(button)
+
     def handle_button_events(self, mouse:tuple[int, int]):
         for button in self._buttons:
             if button.contains(mouse):
                 button.on_click()
-
 
 @dataclass
 class Button:
@@ -168,10 +170,11 @@ class Button:
     label: str
     radius:int = 8
     callback: Callable|None = None
-    enabled: bool = True
+    enabled: bool = False
+    visible: bool = False
 
     def contains(self, position: Point) -> bool:
-        return self.enabled and self.rect.collidepoint(position)
+        return self.enabled and self.visible and self.rect.collidepoint(position)
 
     def draw(self, surface: pygame.Surface, mouse_position: Point) -> None:
         if not self.enabled:
@@ -185,89 +188,7 @@ class Button:
 
     def on_click(self):
         if self.callback:
-            self.callback()
-
-@dataclass
-class Spinbox:
-    """
-    Draw a spinbox in one function, this includes it's 2 buttons being funcional
-    """
-    rect: pygame.Rect # Base outline
-    event_handler: Button_Event_Handler
-    standard_text: str
-    background_color: Color
-    button_color: Color
-    text_color: Color = (0, 0, 0)
-    font: pygame.font.Font = mono_font(10)
-    min:int = 0
-    max:int = 10
-    button_width:int = 10
-    button_custom_text: tuple[str, str] = ("", "")
-    enabled: bool = True
-    _count:int = 0    
-
-    def init_button_events(self):
-        button_shape = pygame.Rect(0,0,self.button_width, self.rect.h/2)
-        button_x_placement = self.rect.x + self.rect.w - self.button_width
-        self.button_count_up: Button = Button(button_shape.move(button_x_placement, self.rect.y), self.button_custom_text[0])
-        self.button_count_down: Button = Button(button_shape.move(button_x_placement, self.rect.y + self.rect.h/2), self.button_custom_text[1])
-
-
-        @self.event_handler.button_event(self.button_count_up)
-        def count_up():
-            self.__update_count("up")
-
-        @self.event_handler.button_event(self.button_count_down)
-        def count_down():
-            self.__update_count("down")
-
-    @property
-    def count(self):
-        return self._count
-    
-    def __update_count(self, pos:Literal["up", "down"]):
-        match pos:
-            case "up":
-                if self.max > self._count:
-                    self._count += 1
-            case "down":
-                if self.min < self._count:
-                    self._count -= 1
-            case _:
-                raise InvalidCountState(f"'{pos}' is not a posible option")
-
-
-    def _draw_counter_text(self, surface, anchor:str, position: Point):
-        image = self.font.render(f"{self._count}", True, self.text_color)
-        rect = image.get_rect(**{anchor: position})
-        surface.blit(image, rect)
-        return rect
-
-    def draw(self, surface: pygame.Surface, mouse_position: Point):
-        """
-        TODO:
-        - Draw backgound box
-        - Draw text over background box
-        - Create 2 buttons, and pass their event handlers to the outside to
-        be included in the main button eventhandler
-        """
-
-        if not self.enabled:
-            color, text_color = COLOR_BUTTON_DISABLED, COLOR_TEXT_DIM
-        elif self.rect.collidepoint(mouse_position):
-            color, text_color = COLOR_BUTTON_HOVER, COLOR_TEXT
-        else:
-            color, text_color = COLOR_BUTTON, COLOR_TEXT
-
-        background_element = pygame.draw.rect(surface, self.background_color, self.rect, border_radius= 0)
-        pygame.draw.rect(surface, self.background_color, background_element)
-        self._draw_counter_text(surface, anchor= "center", position= (self.rect.x + (self.rect.w - self.button_width)/2, self.rect.y + self.rect.h/2))
-
-        self.button_count_up.draw(surface, mouse_position)
-        self.button_count_down.draw(surface, mouse_position)
-
-        # pygame.draw.rect(surface, color, self.rect, border_radius=self.radius)
-        # draw_text(surface, self.label, font, text_color, self.rect.center)
+            self.callback(self)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,55 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="HGQPEZiYxMh0SbyP2uqO">
+    <mxGraphModel dx="566" dy="337" grid="1" gridSize="5" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-15" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="160" width="160" x="340" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-1" parent="TdEfQ2oXp8QdPc8tvOvo-15" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;arcSize=4;" value="" vertex="1">
+          <mxGeometry height="160" width="160" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-5" connectable="0" parent="TdEfQ2oXp8QdPc8tvOvo-15" style="group" value="" vertex="1">
+          <mxGeometry height="20" width="150" x="5" y="5" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-2" parent="TdEfQ2oXp8QdPc8tvOvo-5" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;SHIP_Name&quot;" vertex="1">
+          <mxGeometry height="20" width="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-3" parent="TdEfQ2oXp8QdPc8tvOvo-5" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;len&quot;" vertex="1">
+          <mxGeometry height="20" width="30" x="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-4" parent="TdEfQ2oXp8QdPc8tvOvo-5" style="rounded=0;whiteSpace=wrap;html=1;" value="🗑️" vertex="1">
+          <mxGeometry height="20" width="25" x="125" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-6" connectable="0" parent="TdEfQ2oXp8QdPc8tvOvo-15" style="group" value="" vertex="1">
+          <mxGeometry height="20" width="150" x="5" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-7" parent="TdEfQ2oXp8QdPc8tvOvo-6" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;SHIP_Name&quot;" vertex="1">
+          <mxGeometry height="20" width="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-8" parent="TdEfQ2oXp8QdPc8tvOvo-6" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;len&quot;" vertex="1">
+          <mxGeometry height="20" width="30" x="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-9" parent="TdEfQ2oXp8QdPc8tvOvo-6" style="rounded=0;whiteSpace=wrap;html=1;" value="🗑️" vertex="1">
+          <mxGeometry height="20" width="25" x="125" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-10" connectable="0" parent="TdEfQ2oXp8QdPc8tvOvo-15" style="group" value="" vertex="1">
+          <mxGeometry height="20" width="150" x="5" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-11" parent="TdEfQ2oXp8QdPc8tvOvo-10" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;SHIP_Name&quot;" vertex="1">
+          <mxGeometry height="20" width="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-12" parent="TdEfQ2oXp8QdPc8tvOvo-10" style="rounded=0;whiteSpace=wrap;html=1;" value="&quot;len&quot;" vertex="1">
+          <mxGeometry height="20" width="30" x="95" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-13" parent="TdEfQ2oXp8QdPc8tvOvo-10" style="rounded=0;whiteSpace=wrap;html=1;" value="🗑️" vertex="1">
+          <mxGeometry height="20" width="25" x="125" as="geometry" />
+        </mxCell>
+        <mxCell id="TdEfQ2oXp8QdPc8tvOvo-14" parent="TdEfQ2oXp8QdPc8tvOvo-15" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="add" vertex="1">
+          <mxGeometry height="20" width="37.5" x="62.5" y="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

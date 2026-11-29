@@ -48,3 +48,32 @@ Visualize the confidence using collors, on the grid as the game goes allong.
 Something like the following:
 
 <img src="./images/confidence_matrix.png">
+
+
+# Menu Interaction
+## TODO:
+- Change menu to have subclasses for each window mode, ex.
+    ```python
+    class Menu_dificulty_select(): pass
+    class Menu_ship_select(): pass
+    class Menu_player_select(): pass
+    ```
+- Ship selector becomes it's own box, ex.<br>
+    <p align="left">
+        <img src="images/Ship select box.drawio.png">
+    </p>
+- Remove spinbox
+- Use Less difficulty levels
+- Fix bug with invisible buttons stil being clickable
+- Default ship button
+- Implementeren in main loop
+
+# Main loop
+## TODO:
+- Pass gamedata from menu window to game window
+- Make connection between ai-ai mode, and make it display in 1 window
+- Create a function an the ai window to retrun a screen object to
+
+# AI
+## TODO:
+- Make different difficulties
