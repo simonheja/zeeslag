@@ -52,20 +52,22 @@ Something like the following:
 
 # Menu Interaction
 ## TODO:
-- Change menu to have subclasses for each window mode, ex.
+- [ ] Change menu to have subclasses for each window mode, ex.
     ```python
     class Menu_dificulty_select(): pass
     class Menu_ship_select(): pass
     class Menu_player_select(): pass
     ```
-- Ship selector becomes it's own box, ex.<br>
-    <p align="left">
-        <img src="images/Ship select box.drawio.png">
-    </p>
-- Remove spinbox
-- Use Less difficulty levels
-- Fix bug with invisible buttons stil being clickable
-- Default ship button
+- [x] Ship selector becomes it's own box, ex.
+<br>
+<p align="left">
+    <img src="images/Ship select box.drawio.png">
+</p>
+
+- [x] Remove spinbox
+- [x] Use Less difficulty levels
+- [x] Fix bug with invisible buttons stil being clickable
+- [x] Default ship button
 - Implementeren in main loop
 
 # Main loop
