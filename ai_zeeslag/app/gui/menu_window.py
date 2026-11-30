@@ -16,6 +16,8 @@ from app.gui.ui_helpers import (
     COLOR_BACKGROUND,
     MENU_WINDOW_SIZE,
     WINDOW_MARGIN,
+    BUTTON_WIDTH,
+    BUTTON_HEIGHT,
     BoardLayout,
     Button_Event_Handler,
     Button,
@@ -46,9 +48,6 @@ from app.game_logic.open_functions import (
 
 # Set FPS cap to 60
 FPS = 60
-
-BUTTON_WIDTH = 190
-BUTTON_HEIGHT = 44
 
 class MenuWindow:
     """Initial screen for selecting the desired game state"""
