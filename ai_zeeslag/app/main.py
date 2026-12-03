@@ -19,9 +19,12 @@ if __package__ in (None, ""):  # started as ``python app/main.py``
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.ai.ai_logic import load_ai
+from app.ai.uninformed_ai import UninformedAI
 from app.game_logic.game import Game
 from app.gui.ai_window import DebugChannel
 from app.gui.player_window import PlayerWindow
+from app.data.game_init_data import AI_SPECS
+from app.gui.menu_window import MenuWindow
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -38,8 +41,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    ai = load_ai(args.ai, seed=args.seed)
+    menu = MenuWindow().start()
+    if menu.killed or menu.state is None:
+        return 0
+    settings = menu.state
+
+    # --ai on the command line still overrides the difficulty choice
+    ai = load_ai(args.ai or AI_SPECS[settings.ai_model], seed=args.seed)
     game = Game(ai, seed=args.seed)
+
+    ai = UninformedAI()
 
     channel = None if args.no_debug else DebugChannel(ai.name)
     if channel is not None:

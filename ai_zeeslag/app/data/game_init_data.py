@@ -5,19 +5,32 @@ from app.game_logic.open_functions import (
 )
 
 
+class Available_AI(StrEnum):
+    DEFAULT = "probability density"
+    MINMAX = "MiniMax algorithm"
+    HIT_AWARE_IDDFS = "Hit aware iterative deepening DFS"
+
 class Difficulty(StrEnum):
     EASY = "easy"
     NORMAL = "normal"
     HARD = "hard"
     EXPERT = "expert"
 
-class Available_AI(StrEnum):
-    DEFAULT = "probability density"
-    MINMAX = "MiniMax algorithm"
+    @property
+    def ai_model(self) -> Available_AI:
+        return {
+            Difficulty.EASY: Available_AI.HIT_AWARE_IDDFS,
+            Difficulty.EXPERT: Available_AI.DEFAULT,
+        }.get(self, Available_AI.DEFAULT)
+
+AI_SPECS: dict[Available_AI, str | None] = {
+    Available_AI.DEFAULT: None,
+    Available_AI.HIT_AWARE_IDDFS: "app.ai.uninformed_ai:HitAwareIDDFS",
+}
 
 @dataclass
 class MenuState:
-    selected_dificutly: Difficulty|None = None
+    selected_difficulty: Difficulty|None = None
     _ship_config: list[ShipSpec]|None = None
     ship_count:int = 0
 
@@ -46,10 +59,10 @@ class MenuState:
             pass # Add error handeling here
 
     def complete(self):
-        return not (self.selected_dificutly is None) and not (self.ship_config is None) and self.ship_count > 0
+        return not (self.selected_difficulty is None) and not (self.ship_config is None) and self.ship_count > 0
 
 @dataclass
 class GameSettings:
     dificulty: Difficulty
     ai_model: Available_AI
-    ship_config: tuple[ShipSpec, ...]
+    ship_config: tuple[ShipSpec, ...] | None = None

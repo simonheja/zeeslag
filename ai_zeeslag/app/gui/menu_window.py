@@ -90,19 +90,19 @@ class MenuWindow:
         """
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.EASY])
         def set_dificulty_easy():
-            self._update_difficulty(Difficulty.EASY)
+            self._select_and_start(Difficulty.EASY)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.NORMAL])
         def set_dificulty_normal():
-            self._update_difficulty(Difficulty.NORMAL)
+            self._select_and_start(Difficulty.NORMAL)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.HARD])
         def set_dificulty_hard():
-            self._update_difficulty(Difficulty.HARD)
+            self._select_and_start(Difficulty.HARD)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.EXPERT])
         def set_dificulty_expert():
-            self._update_difficulty(Difficulty.EXPERT)
+            self._select_and_start(Difficulty.EXPERT)
 
         @self.button_event_handler.button_event(self._buttons["ships"]["back"])
         def reset_difficulty():
@@ -121,13 +121,11 @@ class MenuWindow:
             self._state.remove_ship()
 
     @property
-    def state(self) -> GameSettings|None:
-        if self._state.complete():
-            return GameSettings(
-                self._state.selected_difficulty,
-                Available_AI.DEFAULT,
-                self._state.ship_config
-            )
+    def state(self) -> GameSettings | None:
+        difficulty = self._state.selected_difficulty
+        if difficulty is None:
+            return None
+        return GameSettings(difficulty, difficulty.ai_model, None)
 
     def start(self):
         self.setup()
@@ -174,6 +172,10 @@ class MenuWindow:
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             # call button event loop
             self.button_event_handler.handle_button_events(event.pos)
+
+    def _select_and_start(self, difficulty: Difficulty) -> None:
+        self._update_difficulty(difficulty)
+        self._running = False
 
     def _update_difficulty(self, difficulty:str|None) -> None:
         if difficulty is None:

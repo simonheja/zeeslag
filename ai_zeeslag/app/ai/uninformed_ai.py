@@ -160,29 +160,29 @@ class UninformedAI(BattleshipAI):
 
 # `load_ai` calls the constructor without arguments, so each strategy gets a
 # thin subclass that can be selected with --ai app.ai.uninformed_ai:BFSAI
-class BFSAI(UninformedAI):
+class BFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("bfs")
 
 
-class DFSAI(UninformedAI):
+class DFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("dfs")
 
 
-class IDDFSAI(UninformedAI):
+class IDDFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("iddfs")
 
 
-class HitAwareBFSAI(UninformedAI):
+class HitAwareBFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("bfs", hit_aware=True)
 
-class HitAwareDFSAI(UninformedAI):
+class HitAwareDFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("dfs", hit_aware=True)
 
-class HitAwareIDDFSAI(UninformedAI):
+class HitAwareIDDFS(UninformedAI):
     def __init__(self) -> None:
         super().__init__("iddfs", hit_aware=True)
