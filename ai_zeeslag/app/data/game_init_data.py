@@ -1,21 +1,37 @@
 from dataclasses import dataclass
-from enum import IntEnum, StrEnum
+from enum import StrEnum, Enum, auto
 from app.game_logic.open_functions import (
     ShipSpec
 )
 
+class GameMode(Enum):
+    HUMAN_VS_AI = auto()
+    AI_VS_AI = auto()
 
 class Difficulty(StrEnum):
+    INVALID = "invalid"
     EASY = "easy"
     NORMAL = "normal"
     HARD = "hard"
 
-class Available_AI(StrEnum):
+class USER: pass
+
+class Available_AI(USER, StrEnum):
     DEFAULT = "probability density"
-    MINMAX = "MiniMax algorithm"
+    DFBF = "MiniMax algorithm"
+
+class Human(USER, StrEnum):
+    DEFAULT = "human"
+
+@dataclass
+class Player:
+    name:str
+    type: USER
 
 @dataclass
 class MenuState:
+    gamemode: GameMode|None = None
+    ai_models: tuple[Available_AI, ...]|None = None
     selected_dificutly: Difficulty|None = None
     _ship_config: list[ShipSpec]|None = None
     ship_count:int = 0
@@ -59,10 +75,11 @@ class MenuState:
             pass # Add error handeling here
 
     def complete(self):
-        return not (self.selected_dificutly is None) and not (self.ship_config is None) and self.ship_count > 0
+        return not (self.gamemode is None) and not (self.ship_config is None) and self.ship_count > 0
 
 @dataclass
 class GameSettings:
+    gamemode: GameMode
     dificulty: Difficulty
-    ai_model: Available_AI
     ship_config: tuple[ShipSpec, ...]
+    ai_models: tuple[Available_AI, ...]|None = None
