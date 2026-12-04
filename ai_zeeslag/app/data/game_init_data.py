@@ -7,7 +7,7 @@ from app.game_logic.open_functions import (
 
 class Available_AI(StrEnum):
     DEFAULT = "probability density"
-    MINMAX = "MiniMax algorithm"
+    DUMB_PROBABILITY = "Dumber version of default probability density"
     HIT_AWARE_IDDFS = "Hit aware iterative deepening DFS"
 
 class Difficulty(StrEnum):
@@ -19,11 +19,13 @@ class Difficulty(StrEnum):
     def ai_model(self) -> Available_AI:
         return {
             Difficulty.EASY: Available_AI.HIT_AWARE_IDDFS,
+            Difficulty.NORMAL: Available_AI.DUMB_PROBABILITY,
             Difficulty.HARD: Available_AI.DEFAULT,
         }.get(self, Available_AI.DEFAULT)
 
 AI_SPECS: dict[Available_AI, str | None] = {
     Available_AI.DEFAULT: None,
+    Available_AI.DUMB_PROBABILITY: "app.ai.ai_logic:DumbProbabilityAI",
     Available_AI.HIT_AWARE_IDDFS: "app.ai.uninformed_ai:HitAwareIDDFS",
 }
 

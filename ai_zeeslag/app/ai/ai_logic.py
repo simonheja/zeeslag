@@ -204,6 +204,37 @@ class ProbabilityAI(BattleshipAI):
                                 counts[cell[0]][cell[1]] += weight
         return counts, placements
 
+# ---------------------------------------------------------------------- #
+# dumber probability density (Normal difficulty)
+# ---------------------------------------------------------------------- #
+
+"""A weakened probability AI for the Normal difficulty."""
+class DumbProbabilityAI(ProbabilityAI):
+    """Probability AI that sometimes shoots at a random unknown cell.
+
+    Args:
+        smartness: Chance (0..1) that a turn uses the full probability
+            logic. Otherwise a random unknown cell is fired at.
+    """
+
+    name = "Dumb probability AI"
+
+    def __init__(self, smartness: float = 0.6, seed: int | None = None) -> None:
+        super().__init__(seed=seed)
+        self._smartness = smartness
+
+    def choose_shot(self, view: AIView) -> Coordinate:
+        smart_choice = super().choose_shot(view)  # also fills self._last_debug
+        if self._rng.random() < self._smartness:
+            return smart_choice
+
+        choice = self._rng.choice(view.unknown_cells())
+        if self._last_debug is not None:
+            self._last_debug.mode += " (dumb: random shot)"
+            self._last_debug.notes.append(
+                f"Ignored best cell {smart_choice}, fired at random {choice}."
+            )
+        return choice
 
 # ---------------------------------------------------------------------- #
 # Loading
