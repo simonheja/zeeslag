@@ -1,9 +1,12 @@
 from dataclasses import dataclass
-from enum import IntEnum, StrEnum
+from enum import StrEnum, Enum, auto
 from app.game_logic.open_functions import (
     ShipSpec
 )
 
+class GameMode(Enum):
+    HUMAN_VS_AI = auto()
+    AI_VS_AI = auto()
 
 class Available_AI(StrEnum):
     DEFAULT = "probability density"
@@ -11,9 +14,31 @@ class Available_AI(StrEnum):
     HIT_AWARE_IDDFS = "Hit aware iterative deepening DFS"
 
 class Difficulty(StrEnum):
+    INVALID = "invalid"
     EASY = "easy"
     NORMAL = "normal"
     HARD = "hard"
+
+class USER: pass
+
+class Available_AI(USER, StrEnum):
+    DEFAULT = ""
+    DUMB_PROBABILITY = "app.ai.ai_logic:DumbProbabilityAI"
+    HIT_AWARE_IDDFS = "app.ai.uninformed_ai:HitAwareIDDFS"
+
+class Human(USER, StrEnum):
+    DEFAULT = "human"
+
+@dataclass
+class Player:
+    name:str
+    type: USER
+
+@dataclass
+class MenuState:
+    gamemode: GameMode|None = None
+    ai_models: tuple[Available_AI, ...]|None = None
+    selected_dificutly: Difficulty|None = None
 
     @property
     def ai_model(self) -> Available_AI:
@@ -23,15 +48,10 @@ class Difficulty(StrEnum):
             Difficulty.HARD: Available_AI.DEFAULT,
         }.get(self, Available_AI.DEFAULT)
 
-AI_SPECS: dict[Available_AI, str | None] = {
-    Available_AI.DEFAULT: None,
-    Available_AI.DUMB_PROBABILITY: "app.ai.ai_logic:DumbProbabilityAI",
-    Available_AI.HIT_AWARE_IDDFS: "app.ai.uninformed_ai:HitAwareIDDFS",
-}
-
 @dataclass
 class MenuState:
     selected_difficulty: Difficulty|None = None
+    gamemode: GameMode|None = None
     _ship_config: list[ShipSpec]|None = None
     ship_count:int = 0
 
@@ -74,10 +94,11 @@ class MenuState:
             pass # Add error handeling here
 
     def complete(self):
-        return not (self.selected_difficulty is None) and not (self.ship_config is None) and self.ship_count > 0
+        return not (self.gamemode is None) and not (self.ship_config is None) and self.ship_count > 0
 
 @dataclass
 class GameSettings:
-    dificulty: Difficulty
-    ai_model: Available_AI
-    ship_config: tuple[ShipSpec, ...] | None = None
+    gamemode: GameMode
+    difficulty: Difficulty
+    ship_config: tuple[ShipSpec, ...]
+    ai_models: tuple[Available_AI, ...]|None = None
