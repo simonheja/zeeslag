@@ -101,7 +101,7 @@ class DebugWindow:
         pygame.display.init()
         self._place_next_to_player_window()
         pygame.init()
-        self._screen = pygame.display.set_mode(DEBUG_WINDOW_SIZE)
+        self._screen = pygame.display.set_mode(DEBUG_WINDOW_SIZE, pygame.RESIZABLE)
         pygame.display.set_caption(f"AI debug - {self._ai_name}")
 
     @staticmethod
@@ -138,6 +138,10 @@ class DebugWindow:
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self._running = False
+        elif event.type == pygame.VIDEORESIZE:
+            width = max(640, event.w)
+            height = max(520, event.h)
+            self._screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
         elif event.type == pygame.KEYDOWN:
             last = len(self._snapshots) - 1
             current = last if self._selected is None else self._selected
@@ -161,6 +165,23 @@ class DebugWindow:
     # ------------------------------------------------------------------ #
     # Drawing
     # ------------------------------------------------------------------ #
+    def _compute_layout(self, width: int, height: int) -> tuple[BoardLayout, pygame.Rect]:
+        """Compute responsive heatmap layout and side panel rect for current window size."""
+        margin = max(24, int(width * 0.04))
+        panel_width = max(240, min(360, int(width * 0.34)))
+        avail_w = max(220, width - panel_width - margin * 3)
+        avail_h = max(220, height - 130 - 115)  # top header + legend + footer hint
+
+        grid_size = 10
+        gap = 2
+        board_px = min(avail_w, avail_h)
+        cell_size = max(18, (board_px - gap * (grid_size - 1)) // grid_size)
+
+        layout = BoardLayout(origin=(margin, 130), cell_size=cell_size, gap=gap)
+        panel_x = max(layout.origin[0] + layout.pixel_size + margin, width - panel_width - margin)
+        panel_rect = pygame.Rect(panel_x, 100, max(200, width - panel_x - margin), max(240, height - 120))
+        return layout, panel_rect
+    
     def draw(self) -> None:
         screen = self._screen
         screen.fill((14, 20, 32))

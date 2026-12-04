@@ -43,6 +43,7 @@ from app.gui.ui_helpers import (
     draw_text,
     load_background,
     title_font,
+    wrap_text,
 )
 
 FPS: int = 60
@@ -74,6 +75,8 @@ class PlayerWindow:
             separate AI debug window).
     """
 
+    REF_SIZE = PLAYER_WINDOW_SIZE
+
     def __init__(self, game: Game, send_debug: DebugSender | None = None) -> None:
         self._game = game
 
@@ -81,7 +84,8 @@ class PlayerWindow:
         # allows the user to submit their own function, otherwise prevent the code from crashing
         self._send_debug = send_debug or (lambda message: None)
         self._screen: pygame.Surface
-        self._background: pygame.Surface | None = None
+        self._raw_background: pygame.Surface | None = None
+        self._scaled_bg_cache: dict[tuple[int, int], pygame.Surface] = {}
         self._running = False
 
         self._orientation = Orientation.HORIZONTAL
@@ -120,9 +124,88 @@ class PlayerWindow:
         pygame.init()
         title_font.cache_clear()   # fonts cached before the menu's pygame.quit() are invalid
         body_font.cache_clear()
-        self._screen = pygame.display.set_mode(PLAYER_WINDOW_SIZE)
+        self._screen = pygame.display.set_mode(PLAYER_WINDOW_SIZE, pygame.RESIZABLE)
         pygame.display.set_caption("Battleship - you vs the AI")
-        self._background = load_background(PLAYER_WINDOW_SIZE)
+        self._raw_background = load_background(PLAYER_WINDOW_SIZE)
+        self._scaled_bg_cache.clear()
+
+    @staticmethod
+    def _scale_factor(width: int, height: int, ref: tuple[int, int]) -> float:
+        raw = min(width / ref[0], height / ref[1])
+        return max(0.65, min(2.0, raw))
+
+    @staticmethod
+    def _font(factory, base_size: int, scale: float) -> pygame.font.Font:
+        return factory(max(10, round(base_size * scale)))
+
+    def _get_background(self, size: tuple[int, int]) -> pygame.Surface | None:
+        if self._raw_background is None:
+            return None
+        if self._raw_background.get_size() == size:
+            return self._raw_background
+        cached = self._scaled_bg_cache.get(size)
+        if cached is None:
+            cached = pygame.transform.smoothscale(self._raw_background, size)
+            self._scaled_bg_cache[size] = cached
+        return cached
+
+    def _compute_layout(self, width: int, height: int) -> tuple[float, BoardLayout, pygame.Rect, BoardLayout]:
+        s = self._scale_factor(width, height, self.REF_SIZE)
+        margin_x = round(50 * s)
+        top_offset = round(130 * s)
+        panel_gap = round(30 * s)
+        bottom_reserve = round(75 * s)
+
+        panel_width = max(round(240 * s), round(width * 0.42))
+        avail_w = max(round(180 * s), width - panel_width - margin_x - panel_gap - round(20 * s))
+        avail_h = max(round(180 * s), height - top_offset - bottom_reserve)
+
+        grid_size = 10
+        gap = max(1, round(2 * s))
+        board_px = min(avail_w, avail_h)
+        cell_size = max(14, (board_px - gap * (grid_size - 1)) // grid_size)
+
+        main_layout = BoardLayout(origin=(margin_x, top_offset), cell_size=cell_size, gap=gap)
+        panel_x = main_layout.origin[0] + main_layout.pixel_size + panel_gap
+        panel_top = round(100 * s)
+        panel_height = max(round(320 * s), height - panel_top - round(20 * s))
+        panel_rect = pygame.Rect(panel_x, panel_top, max(round(220 * s), width - panel_x - round(20 * s)), panel_height)
+
+        mini_cell = max(10, round(28 * s))
+        mini_gap = max(1, round(2 * s))
+        mini_px = mini_cell * grid_size + mini_gap * (grid_size - 1)
+        mini_layout = BoardLayout(
+            origin=(panel_rect.centerx - mini_px // 2, panel_rect.top + round(70 * s)),
+            cell_size=mini_cell,
+            gap=mini_gap,
+        )
+
+        self._position_buttons(panel_rect, s)
+        return s, main_layout, panel_rect, mini_layout
+
+    def _position_buttons(self, panel_rect: pygame.Rect, s: float) -> None:
+        pad_x = round(20 * s)
+        inner_x = panel_rect.left + pad_x
+        inner_w = max(round(140 * s), panel_rect.width - pad_x * 2)
+        gap_x = round(20 * s)
+        half_w = (inner_w - gap_x) // 2
+
+        btn_h = round(44 * s)
+        start_h = round(56 * s)
+        start_y = panel_rect.bottom - start_h - round(16 * s)
+        row2_y = start_y - btn_h - round(18 * s)
+        row1_y = row2_y - btn_h - round(8 * s)
+
+        self._buttons["rotate"].rect = pygame.Rect(inner_x, row1_y, half_w, btn_h)
+        self._buttons["random"].rect = pygame.Rect(inner_x + half_w + gap_x, row1_y, half_w, btn_h)
+        self._buttons["reset"].rect = pygame.Rect(inner_x, row2_y, half_w, btn_h)
+        self._buttons["start"].rect = pygame.Rect(inner_x, start_y, inner_w, start_h)
+        self._buttons["new_game"].rect = pygame.Rect(
+            inner_x,
+            panel_rect.bottom - btn_h - round(16 * s),
+            inner_w,
+            btn_h,
+        )
 
     # ------------------------------------------------------------------ #
     # Events
@@ -130,14 +213,21 @@ class PlayerWindow:
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self._running = False
+        elif event.type == pygame.VIDEORESIZE:
+            width = max(560, event.w)
+            height = max(440, event.h)
+            self._screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self._running = False
-        elif self._game.phase is Phase.PLACEMENT:
-            self._handle_placement_event(event)
         else:
-            self._handle_battle_event(event)
+            width, height = self._screen.get_size()
+            _, main_layout, _, _ = self._compute_layout(width, height)
+            if self._game.phase is Phase.PLACEMENT:
+                self._handle_placement_event(event, main_layout)
+            else:
+                self._handle_battle_event(event, main_layout)
 
-    def _handle_placement_event(self, event: pygame.event.Event) -> None:
+    def _handle_placement_event(self, event: pygame.event.Event, main_layout: BoardLayout) -> None:
         game = self._game
         if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
             self._orientation = self._orientation.toggled()
@@ -157,11 +247,11 @@ class PlayerWindow:
                 self._dragging = True
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self._dragging:
             self._dragging = False
-            target = BIG_LAYOUT.coordinate_at(event.pos)
+            target = main_layout.coordinate_at(event.pos)
             if target is not None:
                 game.place_human_ship(target, self._orientation)
 
-    def _handle_battle_event(self, event: pygame.event.Event) -> None:
+    def _handle_battle_event(self, event: pygame.event.Event, main_layout: BoardLayout) -> None:
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
             return
         if self._buttons["new_game"].contains(event.pos):
@@ -169,7 +259,7 @@ class PlayerWindow:
             return
         game = self._game
         if game.phase is Phase.PLAYING and game.current_turn is Side.HUMAN:
-            target = BIG_LAYOUT.coordinate_at(event.pos)
+            target = main_layout.coordinate_at(event.pos)
             if target is not None and game.ai_board.is_valid_target(target):
                 self._fire_at(target)
 
@@ -209,17 +299,21 @@ class PlayerWindow:
     # Drawing
     # ------------------------------------------------------------------ #
     def draw(self) -> None:
-        if self._background is not None:
-            self._screen.blit(self._background, (0, 0))
+        width, height = self._screen.get_size()
+        bg = self._get_background((width, height))
+        if bg is not None:
+            self._screen.blit(bg, (0, 0))
         else:
             self._screen.fill(COLOR_BACKGROUND)
+
+        s, main_layout, panel_rect, mini_layout = self._compute_layout(width, height)
         self._refresh_buttons()
         mouse = pygame.mouse.get_pos()
 
         if self._game.phase is Phase.PLACEMENT:
-            self._draw_placement(mouse)
+            self._draw_placement(mouse, main_layout, panel_rect, s)
         else:
-            self._draw_battle(mouse)
+            self._draw_battle(mouse, main_layout, panel_rect, mini_layout, s)
 
     def _refresh_buttons(self) -> None:
         game = self._game
@@ -229,65 +323,115 @@ class PlayerWindow:
         self._buttons["new_game"].label = "Play again" if game.phase is Phase.GAME_OVER else "New game"
 
     # ---- placement ---------------------------------------------------- #
-    def _draw_placement(self, mouse: tuple[int, int]) -> None:
+    def _draw_placement(
+        self,
+        mouse: tuple[int, int],
+        main_layout: BoardLayout,
+        panel_rect: pygame.Rect,
+        s: float,
+    ) -> None:
         screen = self._screen
         game = self._game
-        draw_text(screen, "Place your fleet", title_font(40), COLOR_ACCENT, (300, 50))
-        draw_text(screen, "Your waters", title_font(24), COLOR_TEXT, (300, 100))
+        board_center_x = main_layout.origin[0] + main_layout.pixel_size // 2
 
-        draw_board_labels(screen, BIG_LAYOUT, body_font(16))
-        self._draw_board(BIG_LAYOUT, game.human_board, show_ships=True)
+        draw_text(screen, "Place your fleet", self._font(title_font, 40, s), COLOR_ACCENT, (board_center_x, round(50 * s)))
+        draw_text(screen, "Your waters", self._font(title_font, 24, s), COLOR_TEXT, (board_center_x, round(100 * s)))
+
+        draw_board_labels(screen, main_layout, self._font(body_font, 16, s))
+        self._draw_board(main_layout, game.human_board, show_ships=True, s=s)
         if self._dragging:
-            self._draw_drag_preview(mouse)
+            self._draw_drag_preview(mouse, main_layout, s)
 
-        draw_panel(screen, PANEL_RECT)
-        draw_text(screen, "Your fleet", title_font(26), COLOR_TEXT, (PANEL_RECT.centerx, 125))
+        draw_panel(screen, panel_rect)
+        pad_x = round(20 * s)
+        inner_x = panel_rect.left + pad_x
+        draw_text(
+            screen,
+            "Your fleet",
+            self._font(title_font, 26, s),
+            COLOR_TEXT,
+            (panel_rect.centerx, panel_rect.top + round(25 * s)),
+        )
+
         placed = len(game.human_board.ships)
+        step_px = round(24 * s)
+        sq_size = round(20 * s)
+        row_step = round(36 * s)
+        fleet_start_y = panel_rect.top + round(75 * s)
         for index, spec in enumerate(game.fleet):
-            y = 175 + index * 36
+            y = fleet_start_y + index * row_step
             for step in range(spec.size):
-                square = pygame.Rect(600 + step * 24, y - 10, 20, 20)
+                square = pygame.Rect(inner_x + step * step_px, y - sq_size // 2, sq_size, sq_size)
                 color = COLOR_SHIP if index < placed else COLOR_WATER_HOVER
-                pygame.draw.rect(screen, color, square, border_radius=3)
+                pygame.draw.rect(screen, color, square, border_radius=max(2, round(3 * s)))
             label_color = COLOR_TEXT_DIM if index < placed else COLOR_TEXT
             suffix = "  placed" if index < placed else ("  <- next" if index == placed else "")
-            draw_text(screen, spec.name + suffix, body_font(20), label_color, (735, y), "midleft")
+            draw_text(
+                screen,
+                spec.name + suffix,
+                self._font(body_font, 20, s),
+                label_color,
+                (inner_x + 6 * step_px + round(15 * s), y),
+                "midleft",
+            )
 
+        info_y = fleet_start_y + len(game.fleet) * row_step + round(14 * s)
+        instr_font = self._font(body_font, 17, s)
+        wrap_w = max(round(120 * s), panel_rect.width - pad_x * 2)
         instructions = [
             "Press on the board and drag to position the next ship,",
             "release to drop it. Right-click or press R to rotate.",
             "Ships may not touch each other (not even diagonally).",
         ]
-        for index, line in enumerate(instructions):
-            draw_text(screen, line, body_font(17), COLOR_TEXT_DIM, (600, 372 + index * 22), "midleft")
-        orientation_text = f"Orientation: {self._orientation.value}"
-        draw_text(screen, orientation_text, body_font(18), COLOR_ACCENT, (600, 446), "midleft")
+        for line in instructions:
+            for wline in wrap_text(line, instr_font, wrap_w):
+                draw_text(screen, wline, instr_font, COLOR_TEXT_DIM, (inner_x, info_y), "midleft")
+                info_y += round(22 * s)
+
+        orient_y = max(info_y + round(10 * s), self._buttons["rotate"].rect.top - round(24 * s))
+        draw_text(
+            screen,
+            f"Orientation: {self._orientation.value}",
+            self._font(body_font, 18, s),
+            COLOR_ACCENT,
+            (inner_x, orient_y),
+            "midleft",
+        )
 
         for name in ("rotate", "random", "reset", "start"):
             self._buttons[name].draw(screen, mouse)
 
-    def _draw_drag_preview(self, mouse: tuple[int, int]) -> None:
+    def _draw_drag_preview(self, mouse: tuple[int, int], main_layout: BoardLayout, s: float) -> None:
         spec = self._game.next_ship_to_place
         if spec is None:
             return
-        target = BIG_LAYOUT.coordinate_at(mouse)
+        radius = max(2, round(4 * s))
+        target = main_layout.coordinate_at(mouse)
         if target is not None:
             valid = self._game.can_place_human_ship(target, self._orientation)
             color = COLOR_VALID if valid else COLOR_INVALID
             for cell in ship_cells(target, spec.size, self._orientation):
                 if in_bounds(cell):
-                    pygame.draw.rect(self._screen, color, BIG_LAYOUT.cell_rect(cell), border_radius=4)
-        else:  # free floating ship that follows the cursor
-            rect = pygame.Rect(0, 0, BIG_LAYOUT.cell_size, BIG_LAYOUT.cell_size)
+                    pygame.draw.rect(self._screen, color, main_layout.cell_rect(cell), border_radius=radius)
+        else:
+            offset = round(20 * s)
+            rect = pygame.Rect(0, 0, main_layout.cell_size, main_layout.cell_size)
             for step in range(spec.size):
                 if self._orientation is Orientation.HORIZONTAL:
-                    rect.topleft = (mouse[0] - 20 + step * BIG_LAYOUT.pitch, mouse[1] - 20)
+                    rect.topleft = (mouse[0] - offset + step * main_layout.pitch, mouse[1] - offset)
                 else:
-                    rect.topleft = (mouse[0] - 20, mouse[1] - 20 + step * BIG_LAYOUT.pitch)
-                pygame.draw.rect(self._screen, COLOR_SHIP, rect, border_radius=4)
+                    rect.topleft = (mouse[0] - offset, mouse[1] - offset + step * main_layout.pitch)
+                pygame.draw.rect(self._screen, COLOR_SHIP, rect, border_radius=radius)
 
     # ---- battle ------------------------------------------------------- #
-    def _draw_battle(self, mouse: tuple[int, int]) -> None:
+    def _draw_battle(
+        self,
+        mouse: tuple[int, int],
+        main_layout: BoardLayout,
+        panel_rect: pygame.Rect,
+        mini_layout: BoardLayout,
+        s: float,
+    ) -> None:
         screen = self._screen
         game = self._game
         playing = game.phase is Phase.PLAYING
@@ -300,25 +444,34 @@ class PlayerWindow:
             header, header_color = "Your turn - fire at the enemy waters", COLOR_TEXT
         else:
             header, header_color = "The AI is thinking...", COLOR_TEXT_DIM
-        draw_text(screen, header, title_font(34), header_color, (300, 40))
-        draw_text(screen, "Enemy waters", title_font(22), COLOR_TEXT, (300, 90))
+
+        board_center_x = main_layout.origin[0] + main_layout.pixel_size // 2
+        draw_text(screen, header, self._font(title_font, 34, s), header_color, (board_center_x, round(40 * s)))
+        draw_text(screen, "Enemy waters", self._font(title_font, 22, s), COLOR_TEXT, (board_center_x, round(90 * s)))
 
         hover: Coordinate | None = None
         if playing and game.current_turn is Side.HUMAN:
-            candidate = BIG_LAYOUT.coordinate_at(mouse)
+            candidate = main_layout.coordinate_at(mouse)
             if candidate is not None and game.ai_board.is_valid_target(candidate):
                 hover = candidate
-        draw_board_labels(screen, BIG_LAYOUT, body_font(16))
-        # Enemy ships are only revealed once the game is over.
-        self._draw_board(BIG_LAYOUT, game.ai_board, show_ships=not playing, hover=hover)
+        draw_board_labels(screen, main_layout, self._font(body_font, 16, s))
+        self._draw_board(main_layout, game.ai_board, show_ships=not playing, hover=hover, s=s)
 
-        draw_text(screen, self._human_message, body_font(20), COLOR_TEXT, (50, 655), "midleft")
-        draw_text(screen, self._ai_message, body_font(20), COLOR_TEXT_DIM, (50, 682), "midleft")
+        msg_y = main_layout.origin[1] + main_layout.pixel_size + round(25 * s)
+        msg_font = self._font(body_font, 20, s)
+        draw_text(screen, self._human_message, msg_font, COLOR_TEXT, (main_layout.origin[0], msg_y), "midleft")
+        draw_text(screen, self._ai_message, msg_font, COLOR_TEXT_DIM, (main_layout.origin[0], msg_y + round(27 * s)), "midleft")
 
-        draw_panel(screen, PANEL_RECT)
-        draw_text(screen, "Your fleet", title_font(22), COLOR_TEXT, (PANEL_RECT.centerx, 130))
-        draw_board_labels(screen, SMALL_LAYOUT, body_font(12))
-        self._draw_board(SMALL_LAYOUT, game.human_board, show_ships=True)
+        draw_panel(screen, panel_rect)
+        draw_text(
+            screen,
+            "Your fleet",
+            self._font(title_font, 22, s),
+            COLOR_TEXT,
+            (panel_rect.centerx, panel_rect.top + round(30 * s)),
+        )
+        draw_board_labels(screen, mini_layout, self._font(body_font, 12, s))
+        self._draw_board(mini_layout, game.human_board, show_ships=True, s=s)
 
         enemy_left = [spec.size for spec in game.ai_board.remaining_ships()]
         own_left = [spec.size for spec in game.human_board.remaining_ships()]
@@ -328,8 +481,11 @@ class PlayerWindow:
             f"Enemy ships afloat: {len(enemy_left)}  {enemy_left}",
             f"Your ships afloat: {len(own_left)}  {own_left}",
         ]
+        stats_font = self._font(body_font, 19, s)
+        stats_y = mini_layout.origin[1] + mini_layout.pixel_size + round(25 * s)
+        inner_x = panel_rect.left + round(20 * s)
         for index, line in enumerate(stats):
-            draw_text(screen, line, body_font(19), COLOR_TEXT, (600, 505 + index * 24), "midleft")
+            draw_text(screen, line, stats_font, COLOR_TEXT, (inner_x, stats_y + index * round(24 * s)), "midleft")
         self._buttons["new_game"].draw(screen, mouse)
 
     # ---- board -------------------------------------------------------- #
@@ -338,8 +494,13 @@ class PlayerWindow:
         layout: BoardLayout,
         board: Board,
         show_ships: bool,
+        s: float,
         hover: Coordinate | None = None,
     ) -> None:
+        radius = max(2, round(4 * s))
+        miss_r = max(2, round(layout.cell_size * 0.125))
+        cross_w = max(1, round(3 * s)) if layout.cell_size > round(30 * s) else max(1, round(2 * s))
+
         for row in range(layout.size):
             for column in range(layout.size):
                 coordinate = (row, column)
@@ -355,9 +516,9 @@ class PlayerWindow:
                     color = COLOR_HIT
                 elif state is CellState.SUNK:
                     color = COLOR_SUNK
-                pygame.draw.rect(self._screen, color, rect, border_radius=4)
+                pygame.draw.rect(self._screen, color, rect, border_radius=radius)
 
                 if state is CellState.MISS:
-                    pygame.draw.circle(self._screen, COLOR_MISS, rect.center, max(3, layout.cell_size // 8))
+                    pygame.draw.circle(self._screen, COLOR_MISS, rect.center, miss_r)
                 elif state in (CellState.HIT, CellState.SUNK):
-                    draw_cross(self._screen, rect, COLOR_TEXT, 3 if layout.cell_size > 30 else 2)
+                    draw_cross(self._screen, rect, COLOR_TEXT, cross_w)
