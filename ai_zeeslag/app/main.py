@@ -50,8 +50,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     ai = load_ai(args.ai or AI_SPECS[settings.ai_model], seed=args.seed)
     game = Game(ai, seed=args.seed)
 
-    ai = UninformedAI()
-
     channel = None if args.no_debug else DebugChannel(ai.name)
     if channel is not None:
         channel.start()
