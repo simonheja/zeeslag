@@ -19,7 +19,6 @@ from app.gui.ui_helpers import (
     BoardLayout,
     Button_Event_Handler,
     Button,
-    Spinbox,
     body_font,
     draw_board_labels,
     draw_cross,
@@ -37,8 +36,12 @@ from app.data.game_init_data import (
 from app.exceptions.MenuExceptions import (
     InvalidDifficulty
 )
+from app.gui.ship_select_box import (
+    ShipSelectBox
+)
+
 from app.game_logic.open_functions import (
-    ShipSpec
+    FLEET
 )
 
 # Set FPS cap to 60
@@ -61,40 +64,38 @@ class MenuWindow:
             "difficulty-select": {
                 Difficulty.EASY : Button(pygame.Rect(400-BUTTON_WIDTH/2, 60, BUTTON_WIDTH, BUTTON_HEIGHT), "Easy"),
                 Difficulty.NORMAL: Button(pygame.Rect(400-BUTTON_WIDTH/2, 110, BUTTON_WIDTH, BUTTON_HEIGHT), "Normal"),
-                Difficulty.HARD: Button(pygame.Rect(400-BUTTON_WIDTH/2, 160, BUTTON_WIDTH, BUTTON_HEIGHT), "Hard"),
-                Difficulty.EXPERT: Button(pygame.Rect(400-BUTTON_WIDTH/2, 210, BUTTON_WIDTH, BUTTON_HEIGHT), "Expert")
+                Difficulty.HARD: Button(pygame.Rect(400-BUTTON_WIDTH/2, 160, BUTTON_WIDTH, BUTTON_HEIGHT), "Hard")
             },
             "ships": {
-                "count_up": Button(pygame.Rect(30, 30, 30, 30), "^", 2),
-                "count_down": Button(pygame.Rect(30, 60, 30, 30), "v"),
-                "back": Button(pygame.Rect(100-BUTTON_WIDTH/2, 390, BUTTON_WIDTH, BUTTON_HEIGHT), "<< Difficulty"),
-                "continue": Button(pygame.Rect(720-BUTTON_WIDTH/2, 390, BUTTON_WIDTH, BUTTON_HEIGHT), "Start Game")
+                "back": Button(pygame.Rect(100-BUTTON_WIDTH/2, 390, BUTTON_WIDTH, BUTTON_HEIGHT), "<< Difficulty", visible= False),
+                "start_game": Button(pygame.Rect(720-BUTTON_WIDTH/2, 390, BUTTON_WIDTH, BUTTON_HEIGHT), "Start Game", visible= False),
+                "default": Button(pygame.Rect(400-BUTTON_WIDTH/2, 390, BUTTON_WIDTH, BUTTON_HEIGHT), "Load default", visible= False)
             }
         }
 
         self.button_event_handler = Button_Event_Handler()
-        
-        self.spinbox = Spinbox(pygame.Rect(400,300,50,20), self.button_event_handler, "", (255,255,255), (200,200,200))
-        self.spinbox.init_button_events()
 
-        self.initialize_buttons()
+        self.ship_select_box = ShipSelectBox((300, 150), self.button_event_handler, max_ships= 8, visible=False)
 
-        
+        self.initialize_buttons() 
 
     def initialize_buttons(self):
         """
         Add buttons to the event listner
-
-        TODO:
-        - buttons are currently detected globaly, make a selector that can disable buttons when they are not drawn to the screen
         """
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.EASY])
         def set_dificulty_easy():
             self._select_and_start(Difficulty.EASY)
 
+            # Disable all buttons in the 'difficulty-select' tab
+            self.set_tab_buttons_visibility("difficulty-select", False)
+
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.NORMAL])
         def set_dificulty_normal():
             self._select_and_start(Difficulty.NORMAL)
+
+            # Disable all buttons in the 'difficulty-select' tab
+            self.set_tab_buttons_visibility("difficulty-select", False)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.HARD])
         def set_dificulty_hard():
@@ -105,21 +106,35 @@ class MenuWindow:
             self._select_and_start(Difficulty.EXPERT)
 
         @self.button_event_handler.button_event(self._buttons["ships"]["back"])
-        def reset_difficulty():
+        def reset_difficulty(button: Button):
             self._update_difficulty(None)
 
-        @self.button_event_handler.button_event(self._buttons["ships"]["continue"])
-        def start_game():
+            # Re-enable all buttons in the 'difficulty-select' tab
+            self.set_tab_buttons_visibility("difficulty-select", True)
+            self.ship_select_box.disable_buttons()
+            self.ship_select_box.set_visible(False)
+
+        @self.button_event_handler.button_event(self._buttons["ships"]["start_game"])
+        def start_game(button: Button):
             self._running = False
 
-        @self.button_event_handler.button_event(self._buttons["ships"]["count_up"])
-        def add_ship():
-            self._state.add_ship(ShipSpec("Destroyer", 5))
+            # Disable all buttons in the 'ships' tab
+            self.set_tab_buttons_visibility("ships", False)
+            self.ship_select_box.disable_buttons()
+            self.ship_select_box.set_visible(False)
 
-        @self.button_event_handler.button_event(self._buttons["ships"]["count_down"])
-        def remove_ship():
-            self._state.remove_ship()
+        @self.button_event_handler.button_event(self._buttons["ships"]["default"])
+        def load_default_ships(button: Button):
+            self.ship_select_box.set_ship_config(FLEET)
 
+    def set_tab_buttons_visibility(self, tab:str, value:bool):
+        for button in self._buttons[tab].values():
+            button.visible = value
+
+    def set_tab_buttons_enable(self, tab:str, value:bool):
+        for button in self._buttons[tab].values():
+            button.enabled = value
+        
     @property
     def state(self) -> GameSettings | None:
         difficulty = self._state.selected_difficulty
@@ -165,6 +180,8 @@ class MenuWindow:
         self._background = load_background(MENU_WINDOW_SIZE)
 
     def handle_event(self, event) -> None:
+        self.ship_select_box.handle_event(event)
+
         if event.type == pygame.QUIT:
             self._running = False
             self.killed = True
@@ -198,6 +215,15 @@ class MenuWindow:
 
     def update(self) -> None:
         pass
+        """
+        self._state.set_ships(self.ship_select_box.get_ship_config())
+
+        # Dissable start button untill ships are configured
+        if self._state.ship_count < 1 and self._buttons["ships"]["start_game"].enabled:
+            self._buttons["ships"]["start_game"].enabled = False
+        elif self._state.ship_count > 0 and not self._buttons["ships"]["start_game"].enabled:
+            self._buttons["ships"]["start_game"].enabled = True
+        """
 
     # ------------------------------------------------------------------ #
     # Drawing
@@ -249,12 +275,19 @@ class MenuWindow:
         if self._state.selected_difficulty is None:
             for button in self._buttons["difficulty-select"].values():
                 button.draw(self._screen, mouse)
+
+            # self.set_tab_buttons_visibility("difficulty-select", True)
+            # self.set_tab_buttons_enable("difficulty-select", True) 
         elif self._state.selected_difficulty and True: # Tempory, no further checks yet
             for button in self._buttons["ships"].values():
                 button.draw(self._screen, mouse)
-                self.spinbox.draw(self._screen, mouse)
-                
+            
+            self.set_tab_buttons_visibility("ships", True)
+            self.set_tab_buttons_enable("ships", True)
 
+            self.ship_select_box.enable_buttons()
+            self.ship_select_box.set_visible(True)
+            self.ship_select_box.draw(self._screen, mouse)
 
 if __name__ == "__main__":
     menu = MenuWindow().start()
