@@ -84,26 +84,22 @@ class MenuWindow:
         Add buttons to the event listner
         """
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.EASY])
-        def set_dificulty_easy():
-            self._select_and_start(Difficulty.EASY)
+        def set_dificulty_easy(button: Button):
+            self._update_difficulty(Difficulty.EASY)
 
             # Disable all buttons in the 'difficulty-select' tab
             self.set_tab_buttons_visibility("difficulty-select", False)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.NORMAL])
-        def set_dificulty_normal():
-            self._select_and_start(Difficulty.NORMAL)
+        def set_dificulty_normal(button: Button):
+            self._update_difficulty(Difficulty.NORMAL)
 
             # Disable all buttons in the 'difficulty-select' tab
             self.set_tab_buttons_visibility("difficulty-select", False)
 
         @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.HARD])
-        def set_dificulty_hard():
-            self._select_and_start(Difficulty.HARD)
-
-        @self.button_event_handler.button_event(self._buttons["difficulty-select"][Difficulty.EXPERT])
-        def set_dificulty_expert():
-            self._select_and_start(Difficulty.EXPERT)
+        def set_dificulty_hard(button: Button):
+            self._update_difficulty(Difficulty.HARD)
 
         @self.button_event_handler.button_event(self._buttons["ships"]["back"])
         def reset_difficulty(button: Button):
@@ -140,7 +136,7 @@ class MenuWindow:
         difficulty = self._state.selected_difficulty
         if difficulty is None:
             return None
-        return GameSettings(difficulty, difficulty.ai_model, None)
+        return GameSettings(difficulty, difficulty.ai_model, self._state.ship_config)
 
     def start(self):
         self.setup()
@@ -190,10 +186,6 @@ class MenuWindow:
             # call button event loop
             self.button_event_handler.handle_button_events(event.pos)
 
-    def _select_and_start(self, difficulty: Difficulty) -> None:
-        self._update_difficulty(difficulty)
-        self._running = False
-
     def _update_difficulty(self, difficulty:str|None) -> None:
         if difficulty is None:
             # Reset difficulty
@@ -207,15 +199,11 @@ class MenuWindow:
                 self._state.selected_difficulty = Difficulty.NORMAL
             case Difficulty.HARD:
                 self._state.selected_difficulty = Difficulty.HARD
-            case Difficulty.EXPERT:
-                self._state.selected_difficulty = Difficulty.EXPERT
             case _:
-                raise InvalidDifficulty(f"The selected difficulty '{difficulty}' could not be handeld")
+                raise InvalidDifficulty(f"The selected difficulty '{difficulty}' could not be handled")
 
 
     def update(self) -> None:
-        pass
-        """
         self._state.set_ships(self.ship_select_box.get_ship_config())
 
         # Dissable start button untill ships are configured
@@ -223,7 +211,6 @@ class MenuWindow:
             self._buttons["ships"]["start_game"].enabled = False
         elif self._state.ship_count > 0 and not self._buttons["ships"]["start_game"].enabled:
             self._buttons["ships"]["start_game"].enabled = True
-        """
 
     # ------------------------------------------------------------------ #
     # Drawing
@@ -241,8 +228,6 @@ class MenuWindow:
                 draw_text(self._screen, f"Difficulty: {self._state.selected_difficulty}", title_font(40), COLOR_TEXT_BLACK, (400, 25))
             case Difficulty.HARD:
                 draw_text(self._screen, f"Difficulty: {self._state.selected_difficulty}", title_font(40), COLOR_TEXT_ORANGE, (400, 25))
-            case Difficulty.EXPERT:
-                draw_text(self._screen, f"Difficulty: {self._state.selected_difficulty}", title_font(40), COLOR_HIT, (400, 25))
             case _:
                 draw_text(self._screen, f"Difficulty: Not Selected", title_font(40), COLOR_TEXT_DIM, (400, 25))
 
@@ -276,8 +261,8 @@ class MenuWindow:
             for button in self._buttons["difficulty-select"].values():
                 button.draw(self._screen, mouse)
 
-            # self.set_tab_buttons_visibility("difficulty-select", True)
-            # self.set_tab_buttons_enable("difficulty-select", True) 
+            self.set_tab_buttons_visibility("difficulty-select", True)
+            self.set_tab_buttons_enable("difficulty-select", True) 
         elif self._state.selected_difficulty and True: # Tempory, no further checks yet
             for button in self._buttons["ships"].values():
                 button.draw(self._screen, mouse)
