@@ -19,7 +19,7 @@ class Difficulty(StrEnum):
     def ai_model(self) -> Available_AI:
         return {
             Difficulty.EASY: Available_AI.HIT_AWARE_IDDFS,
-            Difficulty.EXPERT: Available_AI.DEFAULT,
+            Difficulty.HARD: Available_AI.DEFAULT,
         }.get(self, Available_AI.DEFAULT)
 
 AI_SPECS: dict[Available_AI, str | None] = {
