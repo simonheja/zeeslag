@@ -15,8 +15,8 @@ from app.data.game_init_data import (
 )
 
 
-def _centered_rect(center_x: int, y: int) -> pygame.Rect:
-    return pygame.Rect(center_x - BUTTON_WIDTH / 2, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+def _centered_rect(center_x: int, y: int, width = BUTTON_WIDTH, height = BUTTON_HEIGHT) -> pygame.Rect:
+    return pygame.Rect(center_x - width / 2, y, width, height)
 
 
 @dataclass
@@ -108,8 +108,8 @@ class AI_Model_Selection_Tab(Menu_Tab):
                 def select_model(button: Button, player: int = player, model=model):
                     self.selected[player] = model
 
-        self._buttons["back"] = Button(_centered_rect(100, 390), "<< Mode", enabled=False, visible=False)
-        self._buttons["next"] = Button(_centered_rect(720, 390), "Next >>", enabled=False, visible=False)
+        self._buttons["back"] = Button(_centered_rect(100, 390, width=190), "<< Mode", enabled=False, visible=False)
+        self._buttons["next"] = Button(_centered_rect(720, 390, width=190), "Next >>", enabled=False, visible=False)
 
         @self.event_handler.button_event(self._buttons["back"])
         def go_back(button: Button):
@@ -161,7 +161,7 @@ class Difficulty_selector_Tab(Menu_Tab):
             )
         }
 
-        self._buttons["back"] = Button(_centered_rect(100, 390), "<< Mode", enabled=False, visible=False)
+        self._buttons["back"] = Button(_centered_rect(100, 390, width= 190), "<< Mode", enabled=False, visible=False)
 
         @self.event_handler.button_event(self._buttons["back"])
         def go_back(button: Button):
@@ -203,9 +203,9 @@ class Ship_Selector_Tab(Menu_Tab):
         self.back_requested = False
         self.start_requested = False
         self._buttons = {
-            "back": Button(_centered_rect(100, 390), "<< Difficulty", enabled=False, visible=False),
-            "start_game": Button(_centered_rect(720, 390), "Start Game", enabled=False, visible=False),
-            "default": Button(_centered_rect(400, 390), "Load default", enabled=False, visible=False),
+            "back": Button(_centered_rect(100, 390, width= 190), "<< Difficulty", enabled=False, visible=False),
+            "start_game": Button(_centered_rect(720, 390, width= 190), "Start Game", enabled=False, visible=False),
+            "default": Button(_centered_rect(400, 390, width= 190), "Load default", enabled=False, visible=False),
         }
 
         @self.event_handler.button_event(self._buttons["back"])
