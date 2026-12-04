@@ -136,6 +136,7 @@ class ProbabilityAI(BattleshipAI):
     def __init__(self, seed: int | None = None) -> None:
         self._rng = random.Random(seed)
         self._last_debug: AIDebugInfo | None = None
+        self._mode: str = "HUNT"
 
     def reset(self, board_size: int, fleet: Sequence[ShipSpec]) -> None:
         self._last_debug = None
@@ -143,13 +144,13 @@ class ProbabilityAI(BattleshipAI):
     def choose_shot(self, view: AIView) -> Coordinate:
         unresolved_hits = view.cells_in_state(CellState.HIT)
         require_hit = bool(unresolved_hits)
-        mode = "TARGET" if require_hit else "HUNT"
+        self._mode = "TARGET" if require_hit else "HUNT"
 
         counts, placements = self._count_placements(view, require_hit)
         if require_hit and placements == 0:
             # The hits cannot be explained by the remaining ships; fall back.
             counts, placements = self._count_placements(view, require_hit=False)
-            mode = "HUNT (fallback)"
+            self._mode = "HUNT (fallback)"
 
         candidates = view.unknown_cells()
         best_score = max(counts[row][column] for row, column in candidates)
@@ -161,7 +162,7 @@ class ProbabilityAI(BattleshipAI):
         ]
         self._last_debug = AIDebugInfo(
             confidence=confidence,
-            mode=mode,
+            mode=self._mode,
             notes=[
                 f"{len(best_cells)} cell(s) tie for the best score; picked {choice} at random."
                 if len(best_cells) > 1
@@ -219,22 +220,22 @@ class DumbProbabilityAI(ProbabilityAI):
 
     name = "Dumb probability AI"
 
-    def __init__(self, smartness: float = 0.6, seed: int | None = None) -> None:
+    def __init__(self, smartness: float = 0.4, seed: int | None = None) -> None:
         super().__init__(seed=seed)
         self._smartness = smartness
 
     def choose_shot(self, view: AIView) -> Coordinate:
         smart_choice = super().choose_shot(view)  # also fills self._last_debug
-        if self._rng.random() < self._smartness:
+        if self._rng.random() < self._smartness or self._mode == "TARGET":
             return smart_choice
-
-        choice = self._rng.choice(view.unknown_cells())
-        if self._last_debug is not None:
-            self._last_debug.mode += " (dumb: random shot)"
-            self._last_debug.notes.append(
-                f"Ignored best cell {smart_choice}, fired at random {choice}."
-            )
-        return choice
+        else:
+            choice = self._rng.choice(view.unknown_cells())
+            if self._last_debug is not None:
+                self._last_debug.mode += " (dumb: random shot)"
+                self._last_debug.notes.append(
+                    f"Ignored best cell {smart_choice}, fired at random {choice}."
+                )
+            return choice
 
 # ---------------------------------------------------------------------- #
 # Loading
