@@ -74,7 +74,7 @@ class PlayerWindow:
             separate AI debug window).
     """
 
-    def __init__(self, game: Game, send_debug: DebugSender | None = None) -> None:
+    def __init__(self, game: Game, send_debug: DebugSender | None = None, move_delay_ms:int | None = None) -> None:
         self._game = game
 
         # 'lambda message: None' creates an anonymous micro function that always retruns None when it is called
@@ -89,6 +89,7 @@ class PlayerWindow:
         self._ai_move_at = 0
         self._human_message = ""
         self._ai_message = ""
+        self._move_delay_ms = move_delay_ms
 
         self._buttons: dict[str, Button] = {
             "rotate": Button(pygame.Rect(600, 470, 190, 44), "Rotate (R)", enabled=True, visible=True),
@@ -193,7 +194,10 @@ class PlayerWindow:
         self._human_message = f"You fired at {coordinate_label(target)}: {describe_outcome(outcome, Side.HUMAN)}"
         self._ai_message = ""
         if self._game.phase is Phase.PLAYING:
-            self._ai_move_at = pygame.time.get_ticks() + AI_MOVE_DELAY_MS
+            if self._move_delay_ms:
+                self._ai_move_at = pygame.time.get_ticks() + self._move_delay_ms
+            else:
+                self._ai_move_at = pygame.time.get_ticks() + AI_MOVE_DELAY_MS
 
     def update(self) -> None:
         """Let the AI move once its (cosmetic) thinking delay has passed."""

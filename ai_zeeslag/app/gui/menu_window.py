@@ -192,7 +192,7 @@ class MenuWindow:
                 self._mode_tab.mode = None
                 self._switch_tab(self._mode_tab)
             elif self._difficulty_tab.difficulty != Difficulty.INVALID:
-                self._state.selected_dificutly = self._difficulty_tab.difficulty
+                self._state.selected_difficulty = self._difficulty_tab.difficulty
                 self._switch_tab(self._ship_tab)
 
         elif self._ship_tab.back_requested:

@@ -41,9 +41,8 @@ from app.gui.ui_helpers import (
 )
 
 FPS: int = 30
-HEATMAP_LAYOUT = BoardLayout(origin=(60, 130), cell_size=42, gap=2)
-PANEL_X: int = 530
-PANEL_WIDTH: int = 270
+BOARD_SIZE: int = BoardLayout(origin=(0, 0), cell_size=1, gap=0).size
+MIN_FONT_SIZE: int = 9
 
 # Colour stops of the heat map: (value, colour).
 HEAT_STOPS: list[tuple[float, Color]] = [
@@ -68,18 +67,27 @@ def heat_color(value: float) -> Color:
     return HEAT_STOPS[-1][1]
 
 
-class DebugWindow:
-    """Shows the AI's confidence matrix and reasoning for each of its moves."""
+class AIHistory:
+    """Name and received snapshots of a single AI."""
 
-    def __init__(self, messages: "MPQueue[DebugMessage]", ai_name: str) -> None:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.snapshots: list[DebugSnapshot] = []
+
+
+class DebugWindow:
+    """Shows the confidence matrix and reasoning of each AI for each of its moves."""
+
+    def __init__(self, messages: "MPQueue", ai_names: Sequence[str]) -> None:
         self._messages = messages
-        self._ai_name = ai_name
-        self._snapshots: list[DebugSnapshot] = []
-        self._selected: int | None = None  # None = follow the latest move
+        self._players = [AIHistory(name) for name in ai_names]
+        self._selected: int | None = None  # move index, None = follow the latest
         self._show_numbers = True
         self._running = False
         self._screen: pygame.Surface
         self._cursor_y = 0
+        self._panel = pygame.Rect(0, 0, 0, 0)
+        self._scale = 1.0
 
     # ------------------------------------------------------------------ #
     # Main loop
@@ -99,21 +107,26 @@ class DebugWindow:
 
     def setup(self) -> None:
         pygame.display.init()
-        self._place_next_to_player_window()
+        size = self._initial_size()
         pygame.init()
-        self._screen = pygame.display.set_mode(DEBUG_WINDOW_SIZE)
-        pygame.display.set_caption(f"AI debug - {self._ai_name}")
+        self._screen = pygame.display.set_mode(size, pygame.RESIZABLE)
+        title = " vs ".join(player.name for player in self._players)
+        pygame.display.set_caption(f"AI debug - {title}")
 
-    @staticmethod
-    def _place_next_to_player_window() -> None:
-        """Put this window right of the player window if the screen is wide enough."""
-        x = WINDOW_MARGIN + PLAYER_WINDOW_SIZE[0] + WINDOW_MARGIN
+    def _initial_size(self) -> tuple[int, int]:
+        """Preferred size, limited to the screen. Places the window if it fits."""
+        width, height = DEBUG_WINDOW_SIZE
+        width *= len(self._players)
         try:
-            desktop_width = pygame.display.get_desktop_sizes()[0][0]
+            desktop_width, desktop_height = pygame.display.get_desktop_sizes()[0]
         except (pygame.error, IndexError, AttributeError):
-            return
-        if desktop_width >= x + DEBUG_WINDOW_SIZE[0] + WINDOW_MARGIN:
+            return width, height
+        width = min(width, int(desktop_width * 0.95))
+        height = min(height, int(desktop_height * 0.9))
+        x = WINDOW_MARGIN + PLAYER_WINDOW_SIZE[0] + WINDOW_MARGIN
+        if desktop_width >= x + width + WINDOW_MARGIN:
             os.environ["SDL_VIDEO_WINDOW_POS"] = f"{x},40"
+        return width, height
 
     # ------------------------------------------------------------------ #
     # Input
@@ -121,16 +134,21 @@ class DebugWindow:
     def poll_messages(self) -> None:
         while True:
             try:
-                message = self._messages.get_nowait()
+                item = self._messages.get_nowait()
             except std_queue.Empty:
                 return
             except (EOFError, OSError):
                 self._running = False
                 return
+            if item == "quit":
+                self._running = False
+                continue
+            player, message = item
             if isinstance(message, DebugSnapshot):
-                self._snapshots.append(message)
+                self._players[player].snapshots.append(message)
             elif message == "reset":
-                self._snapshots.clear()
+                for history in self._players:
+                    history.snapshots.clear()
                 self._selected = None
             elif message == "quit":
                 self._running = False
@@ -139,7 +157,7 @@ class DebugWindow:
         if event.type == pygame.QUIT:
             self._running = False
         elif event.type == pygame.KEYDOWN:
-            last = len(self._snapshots) - 1
+            last = max(len(player.snapshots) for player in self._players) - 1
             current = last if self._selected is None else self._selected
             if event.key == pygame.K_LEFT and last >= 0:
                 self._selected = max(0, current - 1)
@@ -152,43 +170,86 @@ class DebugWindow:
             elif event.key == pygame.K_ESCAPE:
                 self._running = False
 
-    @property
-    def _current(self) -> DebugSnapshot | None:
-        if not self._snapshots:
+    def _position(self, history: AIHistory) -> int | None:
+        """Index of the snapshot to show for this AI."""
+        if not history.snapshots:
             return None
-        return self._snapshots[-1] if self._selected is None else self._snapshots[self._selected]
+        last = len(history.snapshots) - 1
+        return last if self._selected is None else min(self._selected, last)
 
     # ------------------------------------------------------------------ #
     # Drawing
     # ------------------------------------------------------------------ #
+    def _font_size(self, base: float) -> int:
+        return max(MIN_FONT_SIZE, round(base * self._scale))
+
     def draw(self) -> None:
-        screen = self._screen
+        # Fetch the surface every frame: it changes when the window is resized
+        screen = self._screen = pygame.display.get_surface()
         screen.fill((14, 20, 32))
-        snapshot = self._current
+        width, height = screen.get_size()
+        footer = max(18, int(height * 0.035))
+        column_width = width / len(self._players)
 
-        draw_text(screen, "AI debug", title_font(36), COLOR_ACCENT, (60, 40), "midleft")
-        draw_text(screen, self._ai_name, body_font(20), COLOR_TEXT_DIM, (60, 76), "midleft")
-        draw_text(screen, "Confidence matrix", title_font(20), COLOR_TEXT, (60, 96), "midleft")
+        for index, history in enumerate(self._players):
+            area = pygame.Rect(int(index * column_width), 0, int(column_width), height - footer)
+            screen.set_clip(area)
+            self._draw_player(area, history)
+            screen.set_clip(None)
+            if index:
+                pygame.draw.line(screen, COLOR_TEXT_DIM, area.topleft, area.bottomleft)
 
-        draw_board_labels(screen, HEATMAP_LAYOUT, body_font(15))
-        self._draw_heatmap(snapshot)
-        self._draw_legend()
-        draw_text(
-            screen,
-            "LEFT/RIGHT: browse moves   END: latest   N: numbers on/off",
-            body_font(15),
-            COLOR_TEXT_DIM,
-            (60, 735),
-            "midleft",
+        hint = "LEFT/RIGHT: browse moves   END: latest   N: numbers on/off"
+        size = max(MIN_FONT_SIZE, min(int(footer * 0.7), int(width / 40)))
+        draw_text(screen, hint, body_font(size), COLOR_TEXT_DIM, (width // 2, height - footer // 2))
+
+    def _draw_player(self, area: pygame.Rect, history: AIHistory) -> None:
+        position = self._position(history)
+        snapshot = None if position is None else history.snapshots[position]
+
+        # Wide column: panel right of the board. Narrow column: panel below it.
+        if area.width >= area.height:
+            board = pygame.Rect(area.left, area.top, int(area.width * 0.62), area.height)
+            panel = pygame.Rect(board.right, int(area.height * 0.03), int(area.width * 0.36), int(area.height * 0.94))
+        else:
+            board = pygame.Rect(area.left, area.top, area.width, int(area.height * 0.66))
+            panel = pygame.Rect(area.left + int(area.width * 0.03), board.bottom, int(area.width * 0.94), int(area.height * 0.33))
+
+        # 530 x 730 is the reference size of the board section
+        self._scale = min(board.width / 530, board.height / 730)
+
+        # Largest grid that fits, leaving room for title, labels and legend
+        gap = max(1, round(2 * self._scale))
+        available = min(board.width * 0.84, board.height * 0.68)
+        cell = max(4, int((available - gap * (BOARD_SIZE - 1)) / BOARD_SIZE))
+        grid = cell * BOARD_SIZE + gap * (BOARD_SIZE - 1)
+        layout = BoardLayout(
+            origin=(board.left + (board.width - grid) // 2, board.top + int(board.height * 0.17)),
+            cell_size=cell,
+            gap=gap,
         )
-        self._draw_side_panel(snapshot)
 
-    def _draw_heatmap(self, snapshot: DebugSnapshot | None) -> None:
         screen = self._screen
-        layout = HEATMAP_LAYOUT
+        left = layout.origin[0]
+        for text, font, color, y in (
+            ("AI debug", title_font(self._font_size(36)), COLOR_ACCENT, 0.04),
+            (history.name, body_font(self._font_size(20)), COLOR_TEXT_DIM, 0.085),
+            ("Confidence matrix", title_font(self._font_size(20)), COLOR_TEXT, 0.118),
+        ):
+            draw_text(screen, text, font, color, (left, board.top + int(board.height * y)), "midleft")
+
+        draw_board_labels(screen, layout, body_font(self._font_size(15)))
+        self._draw_heatmap(layout, snapshot)
+        self._draw_legend(layout, board)
+        self._draw_side_panel(panel, history, position)
+
+    def _draw_heatmap(self, layout: BoardLayout, snapshot: DebugSnapshot | None) -> None:
+        screen = self._screen
         confidence = snapshot.info.confidence if snapshot and snapshot.info else None
         peak = max((max(row) for row in confidence), default=0.0) if confidence else 0.0
-        number_font = mono_font(13)
+        number_font = mono_font(max(7, int(layout.cell_size * 0.32)))
+        radius = max(1, layout.cell_size // 10)
+        line = max(1, layout.cell_size // 20)
 
         for row in range(layout.size):
             for column in range(layout.size):
@@ -196,65 +257,75 @@ class DebugWindow:
                 state = snapshot.shots[row][column] if snapshot else CellState.UNKNOWN
                 if state is CellState.UNKNOWN:
                     value = confidence[row][column] / peak if confidence and peak > 0 else 0.0
-                    pygame.draw.rect(screen, heat_color(value), rect, border_radius=4)
-                    if self._show_numbers and confidence and value > 0:
+                    pygame.draw.rect(screen, heat_color(value), rect, border_radius=radius)
+                    if self._show_numbers and confidence and value > 0 and layout.cell_size >= 22:
                         text_color = (10, 14, 24) if value > 0.55 else COLOR_TEXT
                         draw_text(screen, str(round(value * 100)), number_font, text_color, rect.center)
                 elif state is CellState.MISS:
-                    pygame.draw.rect(screen, (46, 54, 70), rect, border_radius=4)
-                    pygame.draw.circle(screen, COLOR_MISS, rect.center, 4)
+                    pygame.draw.rect(screen, (46, 54, 70), rect, border_radius=radius)
+                    pygame.draw.circle(screen, COLOR_MISS, rect.center, max(2, layout.cell_size // 10))
                 else:
-                    pygame.draw.rect(screen, COLOR_SUNK if state is CellState.SUNK else COLOR_HIT, rect, border_radius=4)
-                    draw_cross(screen, rect, COLOR_TEXT, 2)
+                    pygame.draw.rect(screen, COLOR_SUNK if state is CellState.SUNK else COLOR_HIT, rect, border_radius=radius)
+                    draw_cross(screen, rect, COLOR_TEXT, line)
 
         if snapshot is not None:  # outline the cell the AI fired at
-            pygame.draw.rect(screen, (255, 255, 255), layout.cell_rect(snapshot.outcome.coordinate).inflate(4, 4), 3, border_radius=5)
+            outline = layout.cell_rect(snapshot.outcome.coordinate).inflate(line * 2, line * 2)
+            pygame.draw.rect(screen, (255, 255, 255), outline, line + 1, border_radius=radius)
 
-    def _draw_legend(self) -> None:
+    def _draw_legend(self, layout: BoardLayout, board: pygame.Rect) -> None:
         screen = self._screen
-        layout = HEATMAP_LAYOUT
-        bar = pygame.Rect(layout.origin[0], layout.origin[1] + layout.pixel_size + 24, layout.pixel_size, 14)
+        font = body_font(self._font_size(14))
+        bar = pygame.Rect(
+            layout.origin[0],
+            layout.origin[1] + layout.pixel_size + int(board.height * 0.025),
+            layout.pixel_size,
+            max(4, int(board.height * 0.018)),
+        )
         for x in range(bar.width):
-            pygame.draw.line(screen, heat_color(x / (bar.width - 1)), (bar.left + x, bar.top), (bar.left + x, bar.bottom))
-        draw_text(screen, "0", body_font(14), COLOR_TEXT_DIM, (bar.left, bar.bottom + 12), "midleft")
-        draw_text(screen, "relative confidence (100 = best cell)", body_font(14), COLOR_TEXT_DIM, (bar.centerx, bar.bottom + 12))
-        draw_text(screen, "100", body_font(14), COLOR_TEXT_DIM, (bar.right, bar.bottom + 12), "midright")
+            color = heat_color(x / max(1, bar.width - 1))
+            pygame.draw.line(screen, color, (bar.left + x, bar.top), (bar.left + x, bar.bottom))
 
-        keys = [("hit", COLOR_HIT), ("sunk", COLOR_SUNK), ("miss", (46, 54, 70))]
-        x = bar.left
-        for label, color in keys:
-            pygame.draw.rect(screen, color, pygame.Rect(x, bar.bottom + 36, 14, 14), border_radius=3)
-            draw_text(screen, label, body_font(14), COLOR_TEXT_DIM, (x + 20, bar.bottom + 43), "midleft")
-            x += 80
-        pygame.draw.rect(screen, (255, 255, 255), pygame.Rect(x, bar.bottom + 36, 14, 14), 2, border_radius=3)
-        draw_text(screen, "last shot", body_font(14), COLOR_TEXT_DIM, (x + 20, bar.bottom + 43), "midleft")
+        text_y = bar.bottom + int(board.height * 0.022)
+        draw_text(screen, "0", font, COLOR_TEXT_DIM, (bar.left, text_y), "midleft")
+        draw_text(screen, "relative confidence (100 = best cell)", font, COLOR_TEXT_DIM, (bar.centerx, text_y))
+        draw_text(screen, "100", font, COLOR_TEXT_DIM, (bar.right, text_y), "midright")
+
+        box = max(5, int(board.height * 0.018))
+        key_y = text_y + int(board.height * 0.025)
+        keys = [("hit", COLOR_HIT, 0), ("sunk", COLOR_SUNK, 0), ("miss", (46, 54, 70), 0), ("last shot", (255, 255, 255), 2)]
+        for index, (label, color, border) in enumerate(keys):
+            x = bar.left + int(bar.width * index * 0.22)
+            pygame.draw.rect(screen, color, pygame.Rect(x, key_y, box, box), border, border_radius=3)
+            draw_text(screen, label, font, COLOR_TEXT_DIM, (x + int(box * 1.4), key_y + box // 2), "midleft")
 
     # ---- side panel --------------------------------------------------- #
-    def _write(self, text: str, color: Color = COLOR_TEXT, size: int = 17, indent: int = 0) -> None:
+    def _write(self, text: str, color: Color = COLOR_TEXT, size: int = 17) -> None:
         """Write one line (wrapped) in the side panel and advance the cursor."""
-        font = body_font(size)
-        for line in wrap_text(text, font, PANEL_WIDTH - 20 - indent):
-            if self._cursor_y > DEBUG_WINDOW_SIZE[1] - 30:
+        font_size = self._font_size(size)
+        font = body_font(font_size)
+        margin = int(self._panel.width * 0.05)
+        for line in wrap_text(text, font, self._panel.width - 2 * margin):
+            if self._cursor_y > self._panel.bottom - font_size:
                 return
-            draw_text(self._screen, line, font, color, (PANEL_X + 14 + indent, self._cursor_y), "midleft")
-            self._cursor_y += size + 5
+            draw_text(self._screen, line, font, color, (self._panel.left + margin, self._cursor_y), "midleft")
+            self._cursor_y += int(font_size * 1.3)
 
     def _heading(self, text: str) -> None:
-        self._cursor_y += 8
+        self._cursor_y += self._font_size(8)
         self._write(text, COLOR_ACCENT, 18)
 
-    def _draw_side_panel(self, snapshot: DebugSnapshot | None) -> None:
-        panel = pygame.Rect(PANEL_X, 100, PANEL_WIDTH, DEBUG_WINDOW_SIZE[1] - 120)
+    def _draw_side_panel(self, panel: pygame.Rect, history: AIHistory, position: int | None) -> None:
+        self._panel = panel
         draw_panel(self._screen, panel, 230)
-        self._cursor_y = panel.top + 20
+        self._cursor_y = panel.top + self._font_size(20)
 
-        if snapshot is None:
+        if position is None:
             self._write("Waiting for the AI's first move...", COLOR_TEXT_DIM)
             return
 
-        position = self._snapshots.index(snapshot) + 1
+        snapshot = history.snapshots[position]
         browsing = "" if self._selected is None else "  (browsing)"
-        self._write(f"Move {snapshot.turn_number}  -  {position}/{len(self._snapshots)}{browsing}", COLOR_TEXT, 18)
+        self._write(f"Move {snapshot.turn_number}  -  {position + 1}/{len(history.snapshots)}{browsing}", COLOR_TEXT, 18)
 
         outcome = snapshot.outcome
         result_color = COLOR_MISS if outcome.result is ShotResult.MISS else COLOR_HIT
@@ -288,8 +359,7 @@ class DebugWindow:
             self._write(f"{rank}. {coordinate_label(coordinate)}   {share:.0%}", COLOR_TEXT_DIM)
 
         self._heading("Recent moves")
-        upto = self._snapshots.index(snapshot) + 1
-        for past in reversed(self._snapshots[max(0, upto - 6):upto]):
+        for past in reversed(history.snapshots[max(0, position - 5):position + 1]):
             self._write(
                 f"#{past.turn_number}  {coordinate_label(past.outcome.coordinate)}  {past.outcome.result.value}",
                 COLOR_TEXT_DIM,
@@ -314,26 +384,27 @@ class DebugWindow:
         return cells[:count]
 
 
-def run_ai_window(messages: "MPQueue[DebugMessage]", ai_name: str = "AI") -> None:
+def run_ai_window(messages: "MPQueue", ai_names: Sequence[str] = ("AI",)) -> None:
     """Entry point of the debug process."""
-    DebugWindow(messages, ai_name).run()
+    DebugWindow(messages, ai_names).run()
 
 
 class DebugChannel:
     """Starts the debug window in a separate process and feeds it messages."""
 
-    def __init__(self, ai_name: str) -> None:
+    def __init__(self, *ai_names: str) -> None:
+        """Pass one name per AI: one for Human vs AI, two for AI vs AI."""
         context = multiprocessing.get_context("spawn")
-        self._queue: MPQueue[DebugMessage] = context.Queue()
-        self._process = context.Process(target=run_ai_window, args=(self._queue, ai_name), daemon=True)
+        self._queue: MPQueue = context.Queue()
+        self._process = context.Process(target=run_ai_window, args=(self._queue, ai_names), daemon=True)
 
     def start(self) -> None:
         self._process.start()
 
-    def send(self, message: DebugMessage) -> None:
-        """Forward a message; silently ignored once the window has been closed."""
+    def send(self, message: DebugMessage, player: int = 0) -> None:
+        """Forward a message of AI `player`; ignored once the window has been closed."""
         if self._process.is_alive():
-            self._queue.put(message)
+            self._queue.put((player, message))
 
     def close(self) -> None:
         """Ask the window to quit and make sure the process is gone."""

@@ -26,19 +26,27 @@ class Available_AI(USER, StrEnum):
     DUMB_PROBABILITY = "app.ai.ai_logic:DumbProbabilityAI"
     HIT_AWARE_IDDFS = "app.ai.uninformed_ai:HitAwareIDDFS"
 
-class Human(USER, StrEnum):
-    DEFAULT = "human"
+# @dataclass
+# class MenuState: # type: ignore
+#     gamemode: GameMode|None = None
+#     ai_models: tuple[Available_AI, ...]|None = None
+#     selected_dificutly: Difficulty|None = None
 
-@dataclass
-class Player:
-    name:str
-    type: USER
+#     @property
+#     def ai_model(self) -> Available_AI:
+#         return {
+#             Difficulty.EASY: Available_AI.HIT_AWARE_IDDFS,
+#             Difficulty.NORMAL: Available_AI.DUMB_PROBABILITY,
+#             Difficulty.HARD: Available_AI.DEFAULT,
+#         }.get(self, Available_AI.DEFAULT) # type: ignore
 
 @dataclass
 class MenuState:
+    selected_difficulty: Difficulty|None = None
     gamemode: GameMode|None = None
     ai_models: tuple[Available_AI, ...]|None = None
-    selected_dificutly: Difficulty|None = None
+    _ship_config: list[ShipSpec]|None = None
+    ship_count:int = 0
 
     @property
     def ai_model(self) -> Available_AI:
@@ -46,14 +54,7 @@ class MenuState:
             Difficulty.EASY: Available_AI.HIT_AWARE_IDDFS,
             Difficulty.NORMAL: Available_AI.DUMB_PROBABILITY,
             Difficulty.HARD: Available_AI.DEFAULT,
-        }.get(self, Available_AI.DEFAULT)
-
-@dataclass
-class MenuState:
-    selected_difficulty: Difficulty|None = None
-    gamemode: GameMode|None = None
-    _ship_config: list[ShipSpec]|None = None
-    ship_count:int = 0
+        }.get(self.selected_difficulty, Available_AI.DEFAULT)
 
     @property
     def ship_config(self) -> tuple[ShipSpec, ...] | None:
