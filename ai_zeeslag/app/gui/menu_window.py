@@ -244,7 +244,6 @@ class MenuWindow:
 
         draw_text(self._screen, f"x: {mouse[0]} y: {mouse[1]}", title_font(12), COLOR_TEXT_BLACK, (775, 450))
 
-
 if __name__ == "__main__":
     menu = MenuWindow().start()
 

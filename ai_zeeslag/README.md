@@ -20,7 +20,7 @@ Eventualy building a map of **hotspots** of more common places where the player 
 
 ## AI increased difficutlty
 When it comes to the ai placing ships, the ai could also keep a matrix of where it most commonly placed it's own ships, and choose a place with the least times being used.
-Making it dificult to predict where the ai will place it's ships.
+Making it difficult to predict where the ai will place it's ships.
 
 for example:
 - Player matrix:

@@ -118,6 +118,8 @@ class PlayerWindow:
         """Create the pygame window."""
         os.environ.setdefault("SDL_VIDEO_WINDOW_POS", f"{WINDOW_MARGIN},40")
         pygame.init()
+        title_font.cache_clear()   # fonts cached before the menu's pygame.quit() are invalid
+        body_font.cache_clear()
         self._screen = pygame.display.set_mode(PLAYER_WINDOW_SIZE)
         pygame.display.set_caption("Battleship - you vs the AI")
         self._background = load_background(PLAYER_WINDOW_SIZE)
