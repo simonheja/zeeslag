@@ -19,12 +19,12 @@ class Difficulty(StrEnum):
     NORMAL = "normal"
     HARD = "hard"
 
-<<<<<<< HEAD
 class USER: pass
 
 class Available_AI(USER, StrEnum):
-    DEFAULT = "probability density"
-    DFBF = "MiniMax algorithm"
+    DEFAULT = ""
+    DUMB_PROBABILITY = "app.ai.ai_logic:DumbProbabilityAI"
+    HIT_AWARE_IDDFS = "app.ai.uninformed_ai:HitAwareIDDFS"
 
 class Human(USER, StrEnum):
     DEFAULT = "human"
@@ -39,7 +39,7 @@ class MenuState:
     gamemode: GameMode|None = None
     ai_models: tuple[Available_AI, ...]|None = None
     selected_dificutly: Difficulty|None = None
-=======
+
     @property
     def ai_model(self) -> Available_AI:
         return {
@@ -48,16 +48,10 @@ class MenuState:
             Difficulty.HARD: Available_AI.DEFAULT,
         }.get(self, Available_AI.DEFAULT)
 
-AI_SPECS: dict[Available_AI, str | None] = {
-    Available_AI.DEFAULT: None,
-    Available_AI.DUMB_PROBABILITY: "app.ai.ai_logic:DumbProbabilityAI",
-    Available_AI.HIT_AWARE_IDDFS: "app.ai.uninformed_ai:HitAwareIDDFS",
-}
-
 @dataclass
 class MenuState:
     selected_difficulty: Difficulty|None = None
->>>>>>> 8a7ad10c1ec781f4bdf60193f215ee654e10e417
+    gamemode: GameMode|None = None
     _ship_config: list[ShipSpec]|None = None
     ship_count:int = 0
 
@@ -100,20 +94,11 @@ class MenuState:
             pass # Add error handeling here
 
     def complete(self):
-<<<<<<< HEAD
         return not (self.gamemode is None) and not (self.ship_config is None) and self.ship_count > 0
-=======
-        return not (self.selected_difficulty is None) and not (self.ship_config is None) and self.ship_count > 0
->>>>>>> 8a7ad10c1ec781f4bdf60193f215ee654e10e417
 
 @dataclass
 class GameSettings:
     gamemode: GameMode
-    dificulty: Difficulty
-<<<<<<< HEAD
+    difficulty: Difficulty
     ship_config: tuple[ShipSpec, ...]
     ai_models: tuple[Available_AI, ...]|None = None
-=======
-    ai_model: Available_AI
-    ship_config: tuple[ShipSpec, ...] | None = None
->>>>>>> 8a7ad10c1ec781f4bdf60193f215ee654e10e417

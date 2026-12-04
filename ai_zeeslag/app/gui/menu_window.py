@@ -115,7 +115,7 @@ class MenuWindow:
         if self._state.complete():
             return GameSettings(
                 gamemode= self._state.gamemode,
-                dificulty= self._state.selected_dificutly,
+                difficulty= self._state.selected_difficulty,
                 ship_config= self._state.ship_config,
                 ai_models= self._state.ai_models
             )
