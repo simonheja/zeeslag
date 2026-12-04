@@ -91,11 +91,11 @@ class PlayerWindow:
         self._ai_message = ""
 
         self._buttons: dict[str, Button] = {
-            "rotate": Button(pygame.Rect(600, 470, 190, 44), "Rotate (R)"),
-            "random": Button(pygame.Rect(810, 470, 190, 44), "Random"),
-            "reset": Button(pygame.Rect(600, 522, 190, 44), "Reset"),
-            "start": Button(pygame.Rect(600, 584, 400, 56), "Start battle"),
-            "new_game": Button(pygame.Rect(600, 600, 190, 44), "New game"),
+            "rotate": Button(pygame.Rect(600, 470, 190, 44), "Rotate (R)", enabled=True, visible=True),
+            "random": Button(pygame.Rect(810, 470, 190, 44), "Random", enabled=True, visible=True),
+            "reset": Button(pygame.Rect(600, 522, 190, 44), "Reset", enabled=True, visible=True),
+            "start": Button(pygame.Rect(600, 584, 400, 56), "Start battle", enabled=True, visible=True),
+            "new_game": Button(pygame.Rect(600, 600, 190, 44), "New game", enabled=True, visible=True),
         }
 
     # ------------------------------------------------------------------ #
