@@ -67,10 +67,70 @@ Dit zijn de algemene regels van het klassieke bordspel, meer kan je **[hier](htt
 - De oorspronkelijke broncode die we hebben gebruik als start is nogal slordig, door gebruik te maken van 1 enkel bestand en een mix van engelse en nederlandse benamingen. Voor dit op te lossen hebben we gebruik gemaakt van [©Claude](https://claude.com) om het volledige starterproject te gaan herschrijven met een duidelijke folderstructuur en leesbare code.
 - De originele game heeft geen mogelijkheid om instellingen aan te passen van de game, daarom heeft [Miel-VIllyn](https://github.com/Miel-VIllyn) een start menu aan de applicatie toegevoegd. De spelers kunnen de moeilijkheidsgraad kiezen en het aantal boten die ze gaan gebruiken.
 - Er zullen ook meerdere AI-modellen als tegenstander mogelijk zijn om te zien hoe elk model presteert bij deze spelomgeving.
-- ...
+- Er is namelijk een probleem waardoor pygame nog geen support heeft voor nieuwere versies van python dus de benodigede versie van python is `python3.12`.
+- Het spel is vooral gericht naar jongvolwassenen, door de nood aan strategiën om de verschillende AI-modellen te verslaan.
 
 ## Analyse
-...
+### Wat zijn vergelijkbare projecten?
+Op github zijn enkele vergelijkbare projecten beschikbaar over vele verschillende programeertalen, eentje hiervan was ons startproject van [NickRaw](https://github.com/NickRaw).
+
+<!-- hier moet er nog wat uitbreiding -->
+
+### Welke datasets gebruik we?
+<!-- Iets over de gebruikte datasets hier -->
+
+### Welke AI algoritmen heb we gekozen en waarom?
+Voor dit spell hebben we gekozen voor 2 verschillende modellen:
+- Een combinatie van BFS en DFS
+- Probability density model
+
+Deze 2 ai modellen gebruiken we voor 3 verschillende moelijkheidsgraden:
+- Easy (BFS en DFS)
+- Normal (Dumb Probability density)
+- Hard (Probability density)
+
+Het grootste probleem als we gebruik maakten van 1 soort model, was dat de moelijkheidsgraad vast stond. Van het begin was het al de bedoeling om deze moelijkheidgraad hoger of lager te nemen.
+Door 1 model te nemen was het spel te makkelijk of te moeilijk, dus daarom hebben we ervoor gekozen om 3 verschillende modes met een verschillende combo van AI-modellen te gaan gebruiken.
+
+### Wat zijn relevante tools die we hebben gebruikt?
+De meest relevante tool dat we hebben gebruikt bij dit project is VSCode voor handmatig de code te gaan aanpassen.
+
+Maar als we praten over AI tools dan is dit zeker en vast [Claude](https://claude.com), we hebben doorheen het project zeer veel ai gebruik vooral om het generen van UI features zoals de window layout van de game.
+We hebben ook de volledige code doen herschrijven door claude om het zo orderlijk mogelijk te maken.
+
+We hebben er vooral voor gezorgt dat de code vooral makkelijk te verstaan is zelf zonder het gebruik van AI.
+
+### Op welke target gebeurt de inferentie?
+<!-- WHAT??? -->
+
+### Beschrijf de hardware die je nodig hebt om te trainen/te inferen.
+Over het algemeen is er geen training van het model nodig doordat het model live de beslissinge neemt, zonder enige training vooraf.
+
+De hardware die we hebben gebruikt is een normale laptop met geen hoge systeemvereisten.
+bv.
+- CPU: Intel core 5 Ultra
+- RAM: 16Gb
+- GPU: Intel Core Ultra 200V Series Processors Arc Graphics 130V/140V GPU
+
+### Welke software heb je nodig? Wat is het OS?
+De game draait op volgende systemen:
+- Windows 11 (Getest)
+- Linux (Getest)
+- MacOS (Niet Getest)
+- POSIX (Niet Getest)
+
+De software die nodig zijn:
+- `python3.12`
+- `python3.12-venv`
+- `python3.12-pip`
+
+### Welke libraries heb we gebruikt?
+De gebruikte Libraries zijn:
+- pygame
+- numpy
+
+### Hoe willen we de software deployen? .exe? Docker? pip python package?
+<!-- Goeie vraag -->
 
 ## Resultaten
 ...
@@ -85,6 +145,7 @@ Dit zijn de algemene regels van het klassieke bordspel, meer kan je **[hier](htt
 | Naam | Beschrijving | Source |
 | --- | --- | --- |
 | Startersproject | Basis komt van [NickRaw](https://github.com/NickRaw) | [NickRaw/zeeslag](https://github.com/NickRaw/Zeeslag) |
+| Spelregels | De standaardregels van het bordspel | [Zeeslag regels](https://www.spelregels.eu/wp-content/uploads/2021/01/spelregels-zeeslag.pdf) |
 
 ## Taakverdeling
 | Groepslid | Taak | Datum |
@@ -92,7 +153,10 @@ Dit zijn de algemene regels van het klassieke bordspel, meer kan je **[hier](htt
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | Refactor van het basis startproject | 01/11/2026 |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | Voorlopige AI door claude voor werking systeem | 01/11/2026 |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | Boilerplate menu window | 21/11/2026 |
-| [Simon Moyaert](https://github.com/simonheja) | Afwerken en controleren van documentatie | ... |
+| [Simon Moyaert](https://github.com/simonheja) | Meerdere difficulties in AI | 04/12/2026 |
+| [Miel-Villyn](https://github.com/Miel-VIllyn) | Menu Compleet afgewerkt | 04/12/2026 |
+| [Miel-Villyn](https://github.com/Miel-VIllyn) | AI Vs. AI mode | 04/12/2026 |
+| [Simon Moyaert](https://github.com/simonheja), [Miel-Villyn](https://github.com/Miel-VIllyn) | Afwerken en controleren van documentatie | ... |
 | [Simon Moyaert](https://github.com/simonheja) | Maken van presentatie | ... |
 
 
@@ -101,5 +165,6 @@ Dit zijn de algemene regels van het klassieke bordspel, meer kan je **[hier](htt
 | --- | --- | --- | --- |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | [809bb41d4705959d15a91e1947b5de75ef84fc56](https://github.com/simonheja/zeeslag/tree/809bb41d4705959d15a91e1947b5de75ef84fc56) | `main` | Refactor door claude + default AI |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | [0cf378b03e06f8174b02847d470b4ee51f44689d](https://github.com/simonheja/zeeslag/tree/0cf378b03e06f8174b02847d470b4ee51f44689d) | `menu-window` | Menu window code |
+| [Miel-Villyn](https://github.com/Miel-VIllyn) | [d59094c19c6d743152c37f94ecb23d2a81635d13](https://github.com/simonheja/zeeslag/tree/d59094c19c6d743152c37f94ecb23d2a81635d13) | `ai-vs-ai` | AI Vs. AI mode |
 
 ---

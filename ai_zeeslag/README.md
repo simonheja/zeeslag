@@ -68,14 +68,14 @@ Something like the following:
 - [x] Use Less difficulty levels
 - [x] Fix bug with invisible buttons stil being clickable
 - [x] Default ship button
-- [ ] Implementeren in main loop
+- [x] Implementeren in main loop
 
 # Main loop
 ## TODO:
-- [ ] Pass gamedata from menu window to game window
-- [ ] Make connection between ai-ai mode, and make it display in 1 window
-- [ ] Create a function an the ai window to retrun a screen object to
+- [x] Pass gamedata from menu window to game window
+- [x] Make connection between ai-ai mode, and make it display in 1 window
+- [x] Create a function an the ai window to retrun a screen object to
 
 # AI
 ## TODO:
-- [ ] Make different difficulties
+- [x] Make different difficulties
