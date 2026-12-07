@@ -133,7 +133,27 @@ De gebruikte Libraries zijn:
 <!-- Goeie vraag -->
 
 ## Resultaten
-...
+Zoals we verwacht hadden in het originele idee van hoe de ai models werken, was het de bedoeling dat de models 2 modes hebben: Target en Hunt.
+
+Hiervoor was het dus de bedoeling dat de ai een confidence matrix bijhoud om aan te kunnen tonen welke velden vervolgens de hoogste kans hebben om een schip te bevatten.
+<p align="center">
+  <img src="images/confidence_matrix.png">
+</p>
+
+Bij het afspelen van het programma kunnen we in de debug window het resultaat hiervan zien:
+<p align="center">
+  <img src="images/AI_Vs_AI_run_results.png">
+</p>
+
+Bij een effectieve hit is dan mooi te zien wanneer de ai veranderd van `Target` naar `hunt`:
+<p align="center">
+  <img src="images/AI_Vs_AI_run_results_hit.png">
+</p>
+
+Wanneer we de AI model van de moeilijkheidsgraad `Normal`(tuned down Probability density) tegen de AI van moelijkheidsgraad `Hard`(Probability Density) plaatsen wint de probability density altijd.
+maar wanneer we gelijkaardige modellen tegen elkaar zetten is het 50/50.
+
+We zijn dus blij om te zeggen dat we hebben bereikt wat we gepland hadden.
 
 ## Uitbreiding
 ....
