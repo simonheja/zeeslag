@@ -10,6 +10,7 @@ import pygame
 pygame.font.init()
 
 from app.game_logic.open_functions import BOARD_SIZE, Coordinate
+from app.compilation.compile_helper import resource_path
 
 from app.exceptions.MenuExceptions import (
     InvalidCountState
@@ -21,9 +22,9 @@ Point = tuple[int, int]
 # ---------------------------------------------------------------------- #
 # Assets
 # ---------------------------------------------------------------------- #
-ASSETS_DIR: Path = Path(__file__).resolve().parent.parent / "assets"
-FONT_PATH: Path = ASSETS_DIR / "fonts" / "secret.ttf"
-BACKGROUND_PATH: Path = ASSETS_DIR / "images" / "bg.jpg"
+ASSETS_DIR = resource_path("assets")
+FONT_PATH = resource_path("assets", "fonts", "secret.ttf")
+BACKGROUND_PATH = resource_path("assets", "images", "bg.jpg")
 
 # ---------------------------------------------------------------------- #
 # Window sizes (both fit next to each other on a 1920 px wide screen)
