@@ -263,8 +263,8 @@ Voor het menu scherm was het vooral moeilijk om een duidelijke layout te gaan ma
 | [Simon Moyaert](https://github.com/simonheja)                                                | Meerdere difficulties in AI                    | 04/12/2026 |
 | [Miel-Villyn](https://github.com/Miel-VIllyn)                                                | Menu Compleet afgewerkt                        | 04/12/2026 |
 | [Miel-Villyn](https://github.com/Miel-VIllyn)                                                | AI Vs. AI mode                                 | 04/12/2026 |
-| [Simon Moyaert](https://github.com/simonheja), [Miel-Villyn](https://github.com/Miel-VIllyn) | Afwerken en controleren van documentatie       | ...        |
-| [Simon Moyaert](https://github.com/simonheja)                                                | Maken van presentatie                          | ...        |
+| [Simon Moyaert](https://github.com/simonheja)                                                | Maken van presentatie                          | 07/12/2026 |
+| [Simon Moyaert](https://github.com/simonheja), [Miel-Villyn](https://github.com/Miel-VIllyn) | Afwerken en controleren van documentatie       | 08/12/2026 |
 
 ## Major commits
 
@@ -272,6 +272,8 @@ Voor het menu scherm was het vooral moeilijk om een duidelijke layout te gaan ma
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------- | --------------------------------- |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | [809bb41d4705959d15a91e1947b5de75ef84fc56](https://github.com/simonheja/zeeslag/tree/809bb41d4705959d15a91e1947b5de75ef84fc56) | `main`        | Refactor door claude + default AI |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | [0cf378b03e06f8174b02847d470b4ee51f44689d](https://github.com/simonheja/zeeslag/tree/0cf378b03e06f8174b02847d470b4ee51f44689d) | `menu-window` | Menu window code                  |
+| [Simon Moyaert](https://github.com/simonheja) | ... | `uninformed-search` | Ontwerp van uninformed search algoritmes  |
+| [Simon Moyaert](https://github.com/simonheja) | ... | `uninformed-search` | Implementatie van moeilijkheidsgraden  |
 | [Miel-Villyn](https://github.com/Miel-VIllyn) | [d59094c19c6d743152c37f94ecb23d2a81635d13](https://github.com/simonheja/zeeslag/tree/d59094c19c6d743152c37f94ecb23d2a81635d13) | `ai-vs-ai`    | AI Vs. AI mode                    |
 
 ---
