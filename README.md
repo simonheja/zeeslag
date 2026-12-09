@@ -246,6 +246,11 @@ In het begin van het project zijn we vooral gestart zonder het gebruik van AI vo
 
 Voor het menu scherm was het vooral moeilijk om een duidelijke layout te gaan maken en die layout correct te laten reageren op de muis-events.
 
+### Simon Moyaert
+Het originele idee van Zeeslag na te bootsen met AI tegenstanders was een goed idee, maar ik ben toch wel blij dat we ook gekozen hebben om een AI vs. AI modus te maken voor ons project. Het zorgt ervoor dat het project niet te simplistisch is. Het laat ons ook toe om de verschillen aan te tonen van onze gebruikte AI algoritmen, wat volgens mij wel handig is om te kunnen visualiseren.
+
+Het werken aan het project zelf verliep zonder grote problemen, wat voor een fijne samenwerking heeft gezorgd. Het gebruik van AI agents helpt inderdaad met de snelheid van ontwerp en implementatie. Ik kan me voorstellen met een voordeel het zou kunnen zijn binnen een bedrijf in plaats van elke regel code zelf te hoeven schrijven.
+
 ## Bibliografie
 
 | Naam            | Beschrijving                                         | Source                                                                                        |
